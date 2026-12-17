@@ -1,1 +1,5 @@
 supabase/.temp/
+# Savour app (source in savour-app/, built site committed in savour/)
+savour-app/node_modules/
+savour-app/.env
+savour-app/dist/
