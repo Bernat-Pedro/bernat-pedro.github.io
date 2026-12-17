@@ -14,6 +14,7 @@ Built with React, TypeScript, Vite, Tailwind CSS and Supabase (Postgres, Auth, S
 - **Create & edit**: drafts or publish, cover photo upload with drag and drop, ingredient sections, reordering, paste-a-list (it parses "1 ½ cups flour, sifted" for you), per-step timers, validation, and a warning before you leave with unsaved changes.
 - **Community**: accounts, public profiles, follow cooks, a "from cooks you follow" feed, likes, saves, and star reviews.
 - **Your kitchen**: cookbook of saved recipes (searchable), your recipes and drafts, profile and password settings.
+- **Fridge mode** (`/savour/fridge`): snap a photo of your fridge and Claude lists the ingredients it can see. Edit the list (or just type ingredients), and Savour shows what you can cook now, what you're one or two ingredients away from, and what's missing.
 - **Starter content**: 12 complete recipes from the "Savour Kitchen" account, so the site isn't empty on day one.
 
 ## How it fits into bernatpedro.com
@@ -50,6 +51,25 @@ In *Authentication → URL Configuration*:
 
 - **Site URL:** `https://bernatpedro.com/savour/`
 - **Redirect URLs:** `https://bernatpedro.com/savour/` and `https://bernatpedro.com/savour/reset-password` (add the `http://localhost:5173/savour/…` versions too if you develop locally)
+
+## Fridge mode setup
+
+Typing ingredients works as soon as you run the SQL below. Photo scanning also needs the `scan-fridge` Edge Function and an API key from **one** of these:
+
+| Service | Cost | Key from | Secret name |
+|---|---|---|---|
+| Google Gemini | Free tier (rate-limited; Google may use the photos to improve its products) | aistudio.google.com → Get API key | `GEMINI_API_KEY` |
+| Anthropic Claude | Paid, a fraction of a cent per scan | console.anthropic.com → API Keys | `ANTHROPIC_API_KEY` |
+
+If both are set, Gemini is used.
+
+1. **SQL:** run `supabase/migrations/20261217020000_fridge_mode.sql` in the SQL Editor.
+2. **Function:** deploy `supabase/functions/scan-fridge/index.ts` as a function named `scan-fridge`, with JWT verification turned **off** (the function checks the signed-in user itself).
+   - In the dashboard: Edge Functions → deploy a new function via the editor, name it `scan-fridge`, paste the file, deploy, then turn off JWT verification in its settings.
+   - Or from a terminal: `npx supabase login`, then `npx supabase functions deploy scan-fridge --project-ref <ref> --no-verify-jwt`.
+3. **Secret:** in Edge Functions → Secrets, add `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. Optional: `FRIDGE_DAILY_LIMIT` (scans per person per day, default 15) and `FRIDGE_MODEL` (to override the default model).
+
+Only signed-in users can scan photos, each scan is logged in `fridge_scans` for the daily limit, and Savour never stores the photos.
 
 ## Changing the app
 

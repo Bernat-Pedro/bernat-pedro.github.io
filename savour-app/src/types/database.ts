@@ -210,6 +210,10 @@ export type Database = {
         Args: { payload: Json }
         Returns: RecipeRow
       }
+      match_recipes: {
+        Args: { have: string[]; assume_basics?: boolean }
+        Returns: { recipe_id: string; matched: number; total: number; missing: string[] }[]
+      }
       search_recipes: {
         Args: {
           q?: string | null

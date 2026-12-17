@@ -115,7 +115,7 @@ declare
     "prep": 10, "cook": 25, "servings": 4,
     "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free"],
     "description": "A creamy, gently spiced weeknight curry made almost entirely from the store cupboard. Ready in about half an hour.",
-    "tips": "This tastes even better the next day. Swap the spinach for kale (add it 5 minutes earlier) or stir in roasted squash for a heartier bowl.",
+    "tips": "This tastes even better the next day. Swap the spinach for kale (add it 5 minutes earlier) or stir in roasted squash for a heartier bowl. Some shop-bought curry pastes contain dairy or fish, so check the label if you're cooking vegan.",
     "ingredients": [
       {"q": 2, "u": "tbsp", "n": "vegetable oil"},
       {"q": 1, "n": "onion", "note": "finely chopped"},
@@ -200,7 +200,7 @@ declare
     "prep": 15, "cook": 0, "servings": 4,
     "dietary": ["vegetarian", "gluten-free", "nut-free"],
     "description": "Horiatiki, the proper way: chunky vegetables, a whole slab of feta and good olive oil. No lettuce required.",
-    "tips": "Use the ripest tomatoes you can find and salt them a few minutes before serving to draw out their juices — they become part of the dressing.",
+    "tips": "Use the ripest tomatoes you can find and salt them a few minutes before serving to draw out their juices — they become part of the dressing. Strict vegetarians: check the feta is made with vegetarian rennet.",
     "ingredients": [
       {"q": 4, "n": "ripe tomatoes", "note": "cut into wedges"},
       {"q": 1, "n": "cucumber", "note": "halved lengthways and thickly sliced"},
@@ -228,7 +228,7 @@ declare
     "prep": 10, "cook": 10, "servings": 2,
     "dietary": ["dairy-free", "high-protein"],
     "description": "Sweet, savoury and sticky, with caramelised edges from a few minutes under the grill. Dinner in twenty minutes.",
-    "tips": "For longer marinating (up to 24 hours), the flavour deepens beautifully. Watch the salmon closely under the grill — the sugar in the glaze can catch quickly. Use tamari-based miso for gluten-free.",
+    "tips": "For longer marinating (up to 24 hours), the flavour deepens beautifully. Watch the salmon closely under the grill — the sugar in the glaze can catch quickly. For a gluten-free version, use a miso labelled gluten-free and swap the soy sauce for tamari.",
     "ingredients": [
       {"q": 2, "n": "salmon fillets", "note": "skin on, about 140 g each"},
       {"q": 2, "u": "tbsp", "n": "white miso paste"},
@@ -254,9 +254,9 @@ declare
     "category": "desserts",
     "cuisine": "American",
     "difficulty": "medium",
-    "prep": 20, "cook": 12, "servings": 16,
+    "prep": 80, "cook": 12, "servings": 16,
     "dietary": ["vegetarian"],
-    "description": "Toffee-ish from browned butter, chewy in the middle, crisp at the edges and studded with puddles of chocolate.",
+    "description": "Toffee-ish from browned butter, chewy in the middle, crisp at the edges and studded with puddles of chocolate. Allow an hour for the dough to chill.",
     "tips": "Chilling the dough for at least an hour (or up to 3 days) gives a thicker, more flavourful cookie. Scoop and freeze balls of dough and bake straight from frozen, adding 1–2 minutes.",
     "ingredients": [
       {"q": 170, "u": "g", "n": "unsalted butter"},
@@ -342,7 +342,7 @@ declare
     "category": "drinks",
     "cuisine": "Mediterranean",
     "difficulty": "easy",
-    "prep": 10, "cook": 5, "servings": 6,
+    "prep": 30, "cook": 5, "servings": 6,
     "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "nut-free"],
     "description": "Sharp, sweet and properly refreshing. Make a jug for a warm afternoon.",
     "tips": "Swap still water for sparkling for a fizzy version. The syrup keeps in the fridge for up to 2 weeks.",

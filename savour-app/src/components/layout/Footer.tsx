@@ -18,6 +18,7 @@ export function Footer() {
             <FooterLink to="/explore">Explore recipes</FooterLink>
             <FooterLink to="/explore?sort=popular">Most loved</FooterLink>
             <FooterLink to="/explore?sort=quickest">Quick & easy</FooterLink>
+            <FooterLink to="/fridge">Fridge mode</FooterLink>
             <FooterLink to="/categories">All categories</FooterLink>
           </FooterColumn>
           <FooterColumn title="Categories">

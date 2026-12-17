@@ -10,6 +10,7 @@ import { UserMenu } from './UserMenu'
 const links = [
   { to: '/explore', label: 'Explore' },
   { to: '/categories', label: 'Categories' },
+  { to: '/fridge', label: 'Fridge mode' },
 ]
 
 export function Navbar() {

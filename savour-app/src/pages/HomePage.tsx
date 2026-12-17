@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, BookmarkCheck, ChefHat, ListChecks, Search, Sparkles } from 'lucide-react'
+import { ArrowRight, BookmarkCheck, Camera, ChefHat, ListChecks, Refrigerator, Search, Sparkles } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useCategories, useFollowingFeed, useRecipeList } from '@/hooks/useRecipes'
 import { useDocumentTitle } from '@/hooks/useLocalStorage'
@@ -29,6 +29,8 @@ export function HomePage() {
 
       <div className="container-page space-y-24 pt-20">
         <CategoryRail />
+
+        <FridgeCallout />
 
         {user && feed.data && feed.data.length > 0 && (
           <Section eyebrow="Your people" title="Fresh from cooks you follow" link={{ to: '/explore', label: 'Explore more' }}>
@@ -187,6 +189,24 @@ function CategoryRail() {
                 </Link>
               )
             })}
+      </div>
+    </section>
+  )
+}
+
+function FridgeCallout() {
+  return (
+    <section className="relative overflow-hidden rounded-[2rem] border border-sage-200 bg-gradient-to-br from-sage-100 via-cream-50 to-terracotta-50 px-6 py-10 sm:px-12">
+      <Refrigerator className="absolute -bottom-10 -right-6 h-56 w-56 text-sage-300/40" strokeWidth={1} aria-hidden />
+      <div className="relative max-w-xl">
+        <p className="eyebrow">New · Fridge mode</p>
+        <h2 className="mt-2 font-display text-3xl leading-tight text-charcoal sm:text-4xl">Not sure what to cook? Show us your fridge.</h2>
+        <p className="mt-3 text-stone-warm">
+          Snap a photo of what you've got and we'll find the recipes you can make right now, plus the ones you're one or two ingredients away from.
+        </p>
+        <ButtonLink to="/fridge" className="mt-6" icon={<Camera className="h-4 w-4" />}>
+          Scan my fridge
+        </ButtonLink>
       </div>
     </section>
   )

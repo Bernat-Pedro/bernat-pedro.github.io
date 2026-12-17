@@ -624,3 +624,34 @@ create policy "Users delete own files" on storage.objects
   for delete to authenticated
   using (bucket_id in ('recipe-images', 'avatars')
          and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- -----------------------------------------------------------------------------
+-- Savour: explicit Data API permissions.
+-- Row Level Security still decides which rows each person can see or change.
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles, public.categories, public.recipes,
+  public.recipe_ingredients, public.recipe_steps, public.recipe_reviews, public.follows
+  to anon, authenticated;
+grant select on public.saved_recipes, public.recipe_likes to authenticated;
+
+grant insert, delete on public.recipe_ingredients, public.recipe_steps to authenticated;
+grant delete on public.recipes to authenticated;
+grant insert, delete on public.saved_recipes, public.recipe_likes, public.follows to authenticated;
+grant insert, update, delete on public.recipe_reviews to authenticated;
+
+grant insert (id, author_id, slug, title, description, cover_image_url, category_id, cuisine, difficulty,
+              prep_minutes, cook_minutes, servings, dietary_tags, tips, status)
+  on public.recipes to authenticated;
+grant update (title, description, cover_image_url, category_id, cuisine, difficulty,
+              prep_minutes, cook_minutes, servings, dietary_tags, tips, status)
+  on public.recipes to authenticated;
+grant update (username, display_name, bio, avatar_url, location, website) on public.profiles to authenticated;
+
+grant execute on function public.search_recipes(text, text, text, int, text[], text) to anon, authenticated;
+grant execute on function public.save_recipe(jsonb) to authenticated;
+grant execute on function public.refresh_recipe_search(uuid) to authenticated;
+grant execute on function public.slugify(text) to anon, authenticated;
+
+-- Make the API notice the changes straight away.
+notify pgrst, 'reload schema';

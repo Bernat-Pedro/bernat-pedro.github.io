@@ -79,12 +79,17 @@ export default {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        scan: {
+          '0%': { top: '-6rem' },
+          '100%': { top: '100%' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
         'fade-in': 'fade-in 0.3s ease-out both',
         'scale-in': 'scale-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both',
         shimmer: 'shimmer 1.6s infinite',
+        scan: 'scan 1.8s ease-in-out infinite',
       },
     },
   },

@@ -24,6 +24,7 @@ const EditRecipePage = lazy(() => import('@/pages/RecipeEditorPages').then((m) =
 const SavedPage = lazy(() => import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage })))
 const MyRecipesPage = lazy(() => import('@/pages/MyRecipesPage').then((m) => ({ default: m.MyRecipesPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const FridgePage = lazy(() => import('@/pages/FridgePage').then((m) => ({ default: m.FridgePage })))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 function Providers() {
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
           { path: '/', element: <HomePage /> },
           { path: '/explore', element: <ExplorePage /> },
           { path: '/categories', element: <CategoriesPage /> },
+          { path: '/fridge', element: <FridgePage /> },
           { path: '/recipes/:slug', element: <RecipeDetailPage /> },
           { path: '/cooks/:username', element: <ProfilePage /> },
           { path: '/create', element: <ProtectedRoute><CreateRecipePage /></ProtectedRoute> },
