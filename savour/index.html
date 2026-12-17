@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/savour/favicon.svg" />
+    <link rel="apple-touch-icon" href="/savour/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E4632" />
+    <title>Savour</title>
+    <meta name="description" content="Savour is a community of home cooks. Discover something delicious, share your own recipes, and bring people together through food." />
+    <meta property="og:site_name" content="Savour" />
+    <meta property="og:title" content="Savour — Discover something delicious" />
+    <meta property="og:description" content="Find your next favourite recipe, share your creations, and bring people together through food." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <script>
+      // GitHub Pages has no server-side routing. The site's 404.html sends deep links
+      // like /savour/recipes/x here as /savour/?/recipes/x — put the real URL back.
+      ;(function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) { return s.replace(/~and~/g, '&') })
+            .join('?')
+          window.history.replaceState(null, '', l.pathname.slice(0, -1) + decoded + l.hash)
+        }
+      })(window.location)
+    </script>
+    <!-- Supabase keys live in /savour-config.js at the site root, so rebuilding never overwrites them. -->
+    <script src="/savour-config.js" ></script>
+    <script type="module" crossorigin src="/savour/assets/index-CRlHR9s9.js"></script>
+    <link rel="modulepreload" crossorigin href="/savour/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/react-CFsl0Wpi.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/vendor-CDSkNvjx.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/supabase-D65r_hlr.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/useLocalStorage-DNwwCNd4.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/profiles-D2J3NxfP.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/useAuth-AHCeqqWW.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/constants-vl-NEIFf.js">
+    <link rel="modulepreload" crossorigin href="/savour/assets/recipes-bIbqbJVr.js">
+    <link rel="stylesheet" crossorigin href="/savour/assets/index-QKI5HHf1.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
