@@ -37,7 +37,7 @@ GitHub Pages has no build step, so the compiled site in `savour/` is committed t
 In your Supabase project, open **SQL Editor** and run these two files in order:
 
 1. `supabase/migrations/20261217000000_savour_schema.sql`: tables, triggers, Row Level Security, storage buckets and policies, plus the `save_recipe` and `search_recipes` functions.
-2. `supabase/seed.sql`: optional starter recipes. Then `supabase/seed-more-recipes.sql` for 38 more (50 in total).
+2. `supabase/seed.sql`: optional starter recipes.
 
 Both are safe to run more than once.
 

@@ -25,11 +25,9 @@ export function RecipeCover({
   const Icon = (categorySlug && CATEGORY_ICONS[categorySlug]) || ChefHat
 
   if (src && !failed) {
-    // Unsplash can resize on the fly: cards get a lighter image than the big recipe header.
-    const sized = size === 'card' && src.includes('images.unsplash.com') ? src.replace(/([?&])w=\d+/, '$1w=640') : src
     return (
       <img
-        src={sized}
+        src={src}
         alt={title}
         loading={size === 'hero' ? 'eager' : 'lazy'}
         onError={() => setFailed(true)}

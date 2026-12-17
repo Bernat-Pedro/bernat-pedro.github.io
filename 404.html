@@ -10,7 +10,9 @@
     // (e.g. /savour/recipes/banana-bread), so send them to Savour, which restores the URL.
     ;(function (l) {
       var base = '/savour/'
-      if (l.pathname.indexOf(base) === 0) {
+      // Only redirect once: if we're already carrying a redirected path (?/...),
+      // Savour itself is missing, so show "Page not found" instead of looping.
+      if (l.pathname.indexOf(base) === 0 && l.search.indexOf('?/') !== 0) {
         var rest = l.pathname.slice(base.length).replace(/&/g, '~and~')
         var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : ''
         l.replace(l.protocol + '//' + l.host + base + '?/' + rest + query + l.hash)
