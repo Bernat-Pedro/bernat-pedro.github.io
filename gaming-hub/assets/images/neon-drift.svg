@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0420"/><stop offset=".55" stop-color="#2a0a4a"/><stop offset=".56" stop-color="#07030f"/><stop offset="1" stop-color="#07030f"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14a"/><stop offset=".5" stop-color="#ff5ab4"/><stop offset="1" stop-color="#b21cff"/></linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0d3a"/><stop offset="1" stop-color="#0a0618"/></linearGradient>
+    <filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="g2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="sc"><circle cx="320" cy="200" r="92"/></clipPath>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".7"><circle cx="60" cy="40" r="1.2"/><circle cx="140" cy="90" r="1"/><circle cx="210" cy="30" r="1.4"/><circle cx="470" cy="50" r="1.1"/><circle cx="560" cy="110" r="1.3"/><circle cx="600" cy="30" r="1"/><circle cx="420" cy="20" r="1"/><circle cx="30" cy="140" r="1"/></g>
+  <circle cx="320" cy="200" r="110" fill="#ff5ab4" opacity=".35" filter="url(#g2)"/>
+  <g clip-path="url(#sc)"><rect x="220" y="100" width="200" height="120" fill="url(#sun)"/>
+    <g fill="#2a0a4a"><rect x="220" y="168" width="200" height="5"/><rect x="220" y="182" width="200" height="7"/><rect x="220" y="196" width="200" height="9"/><rect x="220" y="210" width="200" height="11"/></g></g>
+  <path d="M0 222 L60 196 L95 210 L150 180 L200 205 L240 192 L260 222Z M380 222 L420 190 L470 206 L520 176 L580 200 L640 188 L640 222Z" fill="#14072d"/>
+  <path d="M0 222 h640" stroke="#ff2bd6" stroke-width="2" filter="url(#g)"/>
+  <path d="M0 222 H640 V400 H0Z" fill="#07030f"/>
+  <g stroke="#7b3cff" stroke-opacity=".55" stroke-width="1.2">
+    <path d="M0 236 H640 M0 254 H640 M0 280 H640 M0 316 H640 M0 366 H640"/>
+    <path d="M320 222 L-200 400 M320 222 L-40 400 M320 222 L80 400 M320 222 L560 400 M320 222 L680 400 M320 222 L840 400"/>
+  </g>
+  <path d="M300 222 L340 222 L520 400 L120 400Z" fill="url(#road)"/>
+  <path d="M300 222 L120 400 M340 222 L520 400" stroke="#ff2bd6" stroke-width="4" filter="url(#g)"/>
+  <g fill="#2ef2ff" filter="url(#g)"><path d="M318 232 h4 l1.5 14 h-7z"/><path d="M316 262 h8 l3 26 h-14z"/><path d="M312 310 h16 l5 48 h-26z"/></g>
+  <!-- car from behind -->
+  <g transform="translate(320 330)" filter="url(#g)">
+    <ellipse cx="0" cy="44" rx="86" ry="10" fill="#2ef2ff" opacity=".35"/>
+    <path d="M-78 30 Q-80 0 -56 -8 L-34 -34 Q0 -44 34 -34 L56 -8 Q80 0 78 30 Q0 44 -78 30Z" fill="#e9fbff"/>
+    <path d="M-30 -30 Q0 -38 30 -30 L46 -8 H-46Z" fill="#1d2147"/>
+    <path d="M-70 8 h40 v8 h-40z M30 8 h40 v8 h-40z" fill="#ff2f5f"/>
+    <path d="M-20 18 h40" stroke="#2ef2ff" stroke-width="4"/>
+    <rect x="-82" y="22" width="22" height="18" rx="4" fill="#120a2a"/><rect x="60" y="22" width="22" height="18" rx="4" fill="#120a2a"/>
+  </g>
+  <g stroke="#e9f7ff" stroke-opacity=".35" stroke-width="2"><path d="M60 300 l-40 60 M90 260 l-30 40 M580 300 l40 60 M550 262 l30 40"/></g>
+</svg>

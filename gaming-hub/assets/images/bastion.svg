@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <pattern id="gr" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#3f6b35"/><rect x="20" width="20" height="20" fill="#437137"/><rect y="20" width="20" height="20" fill="#3b6532"/><circle cx="8" cy="30" r="1.6" fill="#f4e285"/></pattern>
+    <radialGradient id="fr"><stop offset="0" stop-color="#bfefff"/><stop offset="1" stop-color="#6bd0ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bl"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9e3d" stop-opacity=".7"/><stop offset="1" stop-color="#ff9e3d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#gr)"/>
+  <path d="M-10 90 H250 V290 H470 V60 H660" fill="none" stroke="#7a5b33" stroke-width="66" stroke-linejoin="miter"/>
+  <path d="M-10 90 H250 V290 H470 V60 H660" fill="none" stroke="#b8955f" stroke-width="58" stroke-linejoin="miter"/>
+  <!-- enemies -->
+  <g><circle cx="120" cy="90" r="12" fill="#d9534f"/><circle cx="124" cy="90" r="5" fill="#e8c39e"/><circle cx="170" cy="92" r="14" fill="#8a6d3b"/><rect x="176" y="79" width="5" height="26" fill="#c9c2b4"/><circle cx="250" cy="180" r="19" fill="#6b4f8a"/><circle cx="253" cy="184" r="8" fill="#e8c39e"/><rect x="234" y="155" width="34" height="5" fill="#000" opacity=".5"/><rect x="234" y="155" width="20" height="5" fill="#7bd88f"/></g>
+  <circle cx="250" cy="240" r="13" fill="#8a6d3b"/>
+  <circle cx="250" cy="240" r="17" fill="none" stroke="#6bd0ff" stroke-width="2.5"/>
+  <!-- blast -->
+  <circle cx="250" cy="180" r="48" fill="url(#bl)"/>
+  <!-- arrow tower -->
+  <g transform="translate(160 180)"><ellipse cx="5" cy="24" rx="30" ry="10" fill="#000" opacity=".3"/><circle cy="6" r="30" fill="#9a958c"/><circle r="27" fill="#b9b3a8"/><g transform="rotate(-30)"><rect x="-12" y="-12" width="24" height="24" fill="#7a4f28"/><path d="M8 -16 A16 16 0 0 1 8 16" fill="none" stroke="#3b2412" stroke-width="4"/><rect x="0" y="-2" width="28" height="4" fill="#e8d9b5"/></g><circle cx="-10" cy="34" r="4" fill="#ffcf5a"/><circle cx="2" cy="34" r="4" fill="#ffcf5a"/></g>
+  <path d="M188 162 L232 140" stroke="#3b2412" stroke-width="3"/>
+  <!-- cannon -->
+  <g transform="translate(360 200)"><ellipse cx="5" cy="24" rx="30" ry="10" fill="#000" opacity=".3"/><circle cy="6" r="30" fill="#9a958c"/><circle r="27" fill="#b9b3a8"/><g transform="rotate(200)"><rect x="0" y="-9" width="36" height="18" fill="#2a2d33"/><circle r="17" fill="#4a4f58"/></g></g>
+  <circle cx="300" cy="150" r="9" fill="#1a1c20"/>
+  <!-- frost -->
+  <g transform="translate(360 330)"><circle r="60" fill="url(#fr)" opacity=".5"/><ellipse cx="5" cy="24" rx="30" ry="10" fill="#000" opacity=".3"/><circle cy="6" r="30" fill="#9a958c"/><circle r="27" fill="#b9b3a8"/><path d="M0 -36 L13 -3 L0 15 L-13 -3Z" fill="#bfefff"/><path d="M0 -36 L13 -3 L0 15Z" fill="#6bd0ff"/></g>
+  <circle cx="360" cy="330" r="80" fill="none" stroke="#6bd0ff" stroke-width="3" opacity=".5"/>
+  <!-- trees -->
+  <g><circle cx="560" cy="200" r="26" fill="#2f5a2a"/><circle cx="552" cy="192" r="15" fill="#3d7336"/><circle cx="60" cy="300" r="24" fill="#2f5a2a"/><circle cx="54" cy="293" r="13" fill="#3d7336"/></g>
+  <path d="M560 300 l-26 18 l10 -30 l28 -8 l20 20 l-8 18z" fill="#8b8a86"/>
+  <!-- gate -->
+  <g transform="translate(600 30)"><rect width="40" height="70" fill="#6d665c"/><rect x="10" y="26" width="30" height="44" fill="#3a2a1a"/><rect y="-10" width="12" height="14" fill="#8a8378"/><rect x="18" y="-10" width="12" height="14" fill="#8a8378"/></g>
+</svg>

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skybound — Gaming Hub</title>
+<meta name="description" content="Skybound: a platformer across floating sky islands. Run, jump, collect coins and reach the beacon.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%239fd3ff'/%3E%3Cpath d='M4 24h24v4H4z' fill='%2344a05c'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23ff9f1c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+</head>
+<body data-skin="sky" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Skybound game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+const SKY_LEVELS = [["", "", "", "                                                                                   oooo", "                                                                                   ====", "", "                                                oo                               o", "                                          oo", "                     oooo        oooo                  ooo", "               ooo   ----             E         ^^     ===      ooo", "     oooo                      ##########    ########", "  P        E                   ##########    ########        M           ooo E   B           F", "###############   #######################    ################          #############################", "###############   #######################    ################          #############################", "###############   #######################    ################          #############################"], ["", "", "                                                                                            ooooo", "                                                                                            =====", "                                    ooo", "                                    ---", "", "                                ---", "                          oooo          oooo      ooo  E    ----             ooo", "            ooo                         ====     ##########       ooo                 E  B         oooo E   E     F", "            ---          ######               V  ##########      ######## M       #########      #######################", "  P  ooo           ^^  E ###### ooo     E        ##########  ^^  ########         #########   ^  #######################", "###########     #############################    ########################         ######################################", "###########     #############################    ########################         ######################################", "###########     #############################    ########################         ######################################"], ["", "", "                                                                  oooo", "                                                                  ====", "", "", "                                ooo                                                                 oo", "                                ---                oo ^   ooo                                   oo  ==  oo               ooo", "                                      oo E        ####### ---                                   ==      ==      E E", "            ooo             ---      ######## V   #######       B   E   M           ooo     E               ######### M         ooo   F", "                    oo E             ########     #######     #########                  ######             #########          #############", "  P       M        ########  ^^^ ^^  ########     #######     #########                ^ ######             #########          #############", "#########          ##########################     #######     #########          ##############^^^^^^^^^^^^^#########          #############", "#########          ##########################     #######     #########          ####################################          #############", "#########          ##########################     #######     #########          ####################################          #############"]];
+(() => {
+  'use strict';
+  const W = 960, H = 540, T = 36, ROWS = 15;
+  const G = 2000, JUMP = 760, RUN = 270, SPRING = 1180;
+  const NAMES = ['Meadow Isles', 'Cliffside', 'Sky Spire'];
+  const PAR = [70, 95, 120];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sfx = (n) => GH.sfx.play(n);
+
+  let state = 'ready';
+  const shell = new GameShell({
+    id: 'skybound',
+    stats: [{ id: 'stage', label: 'Stage', value: '1 / 3' }, { id: 'coins', label: 'Coins', value: '0' }, { id: 'lives', label: 'Lives', value: '3' }],
+    canPause: () => state === 'playing',
+    onRestart: () => newGame(),
+    onKey: (code) => { if (['Space', 'KeyW', 'ArrowUp'].includes(code)) P && (P.buffer = 0.12); },
+    onKeyUp: (code) => { if (['Space', 'KeyW', 'ArrowUp'].includes(code) && P && P.vy < -320) P.vy = -320; },
+    touch: [
+      { code: 'ArrowLeft', icon: 'chevron-left', pos: 'left' },
+      { code: 'ArrowRight', icon: 'chevron-right', pos: 'left2' },
+      { code: 'Space', icon: 'chevron-up', pos: 'right', label: 'Jump' }
+    ]
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+  const keys = (...c) => c.some((x) => shell.keys.has(x));
+
+  /* ---------- art ---------- */
+  function tileCanvas(draw) { const c = document.createElement('canvas'); c.width = T; c.height = T; draw(c.getContext('2d')); return c; }
+  const TILE = {
+    dirt: tileCanvas((g) => {
+      g.fillStyle = '#b07a4f'; g.fillRect(0, 0, T, T);
+      g.fillStyle = '#9c6a43'; [[6, 8], [22, 5], [14, 20], [28, 24], [4, 28]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); });
+      g.fillStyle = '#c48d5f'; [[16, 10], [8, 18], [26, 15]].forEach(([x, y]) => g.fillRect(x, y, 3, 2));
+    }),
+    grass: tileCanvas((g) => {
+      g.fillStyle = '#b07a4f'; g.fillRect(0, 0, T, T);
+      g.fillStyle = '#9c6a43'; [[8, 24], [24, 28], [18, 18]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); });
+      g.fillStyle = '#4caf50'; g.fillRect(0, 0, T, 12);
+      g.fillStyle = '#3d9142';
+      for (let x = 0; x < T; x += 6) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 3, 16); g.lineTo(x + 6, 12); g.fill(); }
+      g.fillStyle = '#7ad67e'; g.fillRect(0, 0, T, 3);
+    }),
+    stone: tileCanvas((g) => {
+      g.fillStyle = '#8b9bb4'; g.fillRect(0, 0, T, T);
+      g.fillStyle = '#a9b7cc'; g.fillRect(2, 2, T - 4, 5);
+      g.fillStyle = '#6f7f99'; g.fillRect(2, T - 6, T - 4, 4);
+      g.strokeStyle = '#6f7f99'; g.lineWidth = 2; g.strokeRect(1, 1, T - 2, T - 2);
+      g.beginPath(); g.moveTo(T / 2, 8); g.lineTo(T / 2, T - 8); g.stroke();
+    }),
+    plank: tileCanvas((g) => {
+      g.fillStyle = '#c98b4a'; g.fillRect(0, 0, T, 12);
+      g.fillStyle = '#e3a966'; g.fillRect(0, 0, T, 3);
+      g.fillStyle = '#8a5a2b'; g.fillRect(0, 10, T, 2); g.fillRect(T - 2, 0, 2, 12);
+      g.fillStyle = '#8a5a2b'; g.fillRect(6, 12, 3, 8); g.fillRect(T - 9, 12, 3, 8);
+    }),
+    spike: tileCanvas((g) => {
+      for (let i = 0; i < 3; i++) {
+        const x = i * 12;
+        g.fillStyle = '#d8dde6'; g.beginPath(); g.moveTo(x, T); g.lineTo(x + 6, 14); g.lineTo(x + 12, T); g.fill();
+        g.fillStyle = '#9aa3b2'; g.beginPath(); g.moveTo(x + 6, 14); g.lineTo(x + 12, T); g.lineTo(x + 7, T); g.fill();
+      }
+    })
+  };
+  function layer(color, peaks, h, seed, w = 1400) {
+    const c = document.createElement('canvas'); c.width = w; c.height = H;
+    const g = c.getContext('2d');
+    let s = seed; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
+    const pts = [];
+    for (let i = 0; i <= peaks; i++) pts.push([(i / peaks) * w, H - h * (0.45 + r() * 0.55)]);
+    pts[pts.length - 1][1] = pts[0][1];
+    g.lineTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      g.quadraticCurveTo(x0 + (x1 - x0) / 2, Math.min(y0, y1) - 30 * r(), x1, y1);
+    }
+    g.lineTo(w, H); g.fill();
+    return c;
+  }
+  const FAR = layer('#a9cdea', 9, 300, 5), NEAR = layer('#8fcf9f', 7, 190, 23);
+  const sky = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#5bb8f5'); gr.addColorStop(0.6, '#b4e1ff'); gr.addColorStop(1, '#ffe4c7');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(760, 110, 10, 760, 110, 160);
+    sun.addColorStop(0, 'rgba(255,250,220,1)'); sun.addColorStop(0.25, 'rgba(255,240,190,.8)'); sun.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = sun; g.fillRect(560, 0, 400, 300);
+    return c;
+  })();
+  const clouds = Array.from({ length: 9 }, (_, i) => ({ x: i * 260 + rand(0, 120), y: rand(30, 230), s: rand(0.6, 1.3), v: rand(4, 12) }));
+
+  /* ---------- level ---------- */
+  let map, LW, coins, foes, plats, springs, flag, P, cam, li, score, levelScore, lives, coinCount, time, t, parts, dieT;
+  const tile = (tx, ty) => (tx < 0 || tx >= LW ? '#' : ty < 0 || ty >= ROWS ? ' ' : map[ty][tx] || ' ');
+  const solid = (c) => c === '#' || c === '=';
+
+  function loadLevel(i) {
+    li = i;
+    const rows = SKY_LEVELS[i];
+    LW = Math.max(...rows.map((r) => r.length));
+    map = rows.map((r) => r.padEnd(LW, ' ').split(''));
+    coins = []; foes = []; plats = []; springs = []; parts = [];
+    let start = { x: 2 * T, y: 10 * T };
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < LW; x++) {
+      const c = map[y][x];
+      const px = x * T, py = y * T;
+      if (c === 'o') coins.push({ x: px + T / 2, y: py + T / 2, ph: x * 0.6 });
+      else if (c === 'E') foes.push({ x: px + 3, y: py + T - 24, w: 30, h: 24, vx: -62, vy: 0, alive: true, ph: Math.random() * 6 });
+      else if (c === 'M') plats.push({ x0: px, y0: py, x: px, y: py, w: T * 3, h: 14, ax: 'x', range: 5 * T, sp: 0.55, ph: 0, dx: 0, dy: 0 });
+      else if (c === 'V') plats.push({ x0: px, y0: py, x: px, y: py, w: T * 3, h: 14, ax: 'y', range: 3 * T, sp: 0.6, ph: 0, dx: 0, dy: 0 });
+      else if (c === 'B') springs.push({ x: px + 4, y: py + T - 14, w: T - 8, h: 14, sq: 0 });
+      else if (c === 'F') flag = { x: px + T / 2, y: py + T };
+      else if (c === 'P') start = { x: px + 6, y: py + T - 34 };
+      if ('oEMVBFP'.includes(c)) map[y][x] = ' ';
+    }
+    P = { x: start.x, y: start.y, w: 24, h: 34, vx: 0, vy: 0, ground: null, onGround: false, coyote: 0, buffer: 0, face: 1, sq: 0, run: 0 };
+    cam = clamp(P.x - W * 0.35, 0, LW * T - W);
+    time = 0; coinCount = 0; levelScore = score;
+    sync();
+  }
+
+  function newGame() { score = 0; lives = 3; t = 0; startLevel(0); }
+  function startLevel(i) {
+    loadLevel(i);
+    state = 'playing';
+    shell.hideOverlay();
+    shell.toast(`Stage ${i + 1} — ${NAMES[i]}`, 1800);
+    shell.focusStage();
+  }
+  function sync() {
+    shell.setScore(score);
+    shell.setStat('stage', `${li + 1} / 3`);
+    shell.setStat('coins', `${coinCount} / ${coinCount + coins.filter((c) => !c.taken).length}`);
+    shell.setStat('lives', String(lives));
+  }
+
+  function intro() {
+    score = 0; lives = 3; t = 0;
+    loadLevel(0);
+    state = 'ready';
+    shell.overlay({
+      kicker: 'Adventure',
+      title: 'Skybound',
+      text: 'Three sky islands, one beacon at the end of each. Grab the coins, stomp the crawlers and mind the spikes.',
+      html: `<div class="ov-stats"><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div><div><span>Stages</span><b>3</b></div><div><span>Lives</span><b>3</b></div></div>`,
+      buttons: [{ label: 'Start adventure', icon: 'play', primary: true, onClick: newGame }]
+    });
+  }
+
+  function die() {
+    if (state !== 'playing') return;
+    state = 'dying';
+    dieT = 1.1;
+    P.vy = -620; P.vx = 0;
+    sfx('hit');
+    lives--;
+    sync();
+  }
+  function afterDeath() {
+    if (lives <= 0) {
+      state = 'over';
+      sfx('lose');
+      score = levelScore;
+      const isNew = shell.submit(score);
+      shell.overlay({
+        kicker: 'Out of lives',
+        title: 'Game over',
+        html: `<div class="ov-stats"><div><span>Score</span><b>${GH.fmt(score)}</b></div><div><span>Reached</span><b>Stage ${li + 1}</b></div></div>${isNew ? '<p class="ov-new">New personal best!</p>' : `<p class="ov-text" style="margin:10px 0 0">Best: ${GH.fmt(shell.best)}</p>`}`,
+        buttons: [{ label: 'Try again', icon: 'restart', primary: true, onClick: newGame }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+      });
+    } else {
+      score = levelScore;
+      loadLevel(li);
+      state = 'playing';
+      shell.toast(`${lives} ${lives === 1 ? 'life' : 'lives'} left`);
+    }
+  }
+
+  function finish() {
+    state = 'clear';
+    sfx('win');
+    const timeBonus = Math.max(0, Math.round((PAR[li] - time) * 15));
+    const bonus = 500 + timeBonus;
+    score += bonus;
+    sync();
+    const last = li === SKY_LEVELS.length - 1;
+    const isNew = last ? shell.submit(score) : false;
+    if (!last) shell.submit(score);
+    shell.overlay({
+      kicker: `Stage ${li + 1} complete`,
+      title: last ? 'Journey complete!' : 'Beacon lit',
+      html: `<div class="ov-stats"><div><span>Coins</span><b>${coinCount}</b></div><div><span>Time</span><b>${time.toFixed(1)}s</b></div><div><span>Bonus</span><b>+${GH.fmt(bonus)}</b></div></div><p class="ov-text" style="margin:10px 0 0">Score ${GH.fmt(score)}</p>${isNew ? '<p class="ov-new">New personal best!</p>' : ''}`,
+      buttons: last
+        ? [{ label: 'Play again', icon: 'restart', primary: true, onClick: newGame }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+        : [{ label: 'Next stage', icon: 'arrow-right', primary: true, onClick: () => startLevel(li + 1) }]
+    });
+  }
+
+  /* ---------- physics ---------- */
+  function moveBody(b, dt, oneWay = true) {
+    // horizontal
+    b.x += b.vx * dt;
+    const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 1) / T);
+    if (b.vx > 0) {
+      const tx = Math.floor((b.x + b.w) / T);
+      for (let ty = top; ty <= bot; ty++) if (solid(tile(tx, ty))) { b.x = tx * T - b.w - 0.01; b.vx = 0; b.hitWall = true; break; }
+    } else if (b.vx < 0) {
+      const tx = Math.floor(b.x / T);
+      for (let ty = top; ty <= bot; ty++) if (solid(tile(tx, ty))) { b.x = (tx + 1) * T + 0.01; b.vx = 0; b.hitWall = true; break; }
+    }
+    // vertical
+    const prevBottom = b.y + b.h;
+    b.vy = Math.min(b.vy + G * dt, 1400);
+    b.y += b.vy * dt;
+    b.onGround = false; b.ground = null;
+    const l = Math.floor(b.x / T), r = Math.floor((b.x + b.w - 1) / T);
+    if (b.vy > 0) {
+      const ty = Math.floor((b.y + b.h) / T);
+      for (let tx = l; tx <= r; tx++) {
+        const c = tile(tx, ty);
+        if (solid(c) || (oneWay && c === '-' && prevBottom <= ty * T + 1)) { b.y = ty * T - b.h; b.vy = 0; b.onGround = true; break; }
+      }
+      if (!b.onGround) for (const p of plats) {
+        if (b.x + b.w > p.x + 2 && b.x < p.x + p.w - 2 && prevBottom <= p.y - p.dy + 2 && b.y + b.h >= p.y) {
+          b.y = p.y - b.h; b.vy = 0; b.onGround = true; b.ground = p; break;
+        }
+      }
+    } else if (b.vy < 0) {
+      const ty = Math.floor(b.y / T);
+      for (let tx = l; tx <= r; tx++) if (solid(tile(tx, ty))) { b.y = (ty + 1) * T; b.vy = 0; break; }
+    }
+  }
+
+  function update(dt) {
+    t += dt;
+    for (const c of clouds) { c.x -= c.v * dt; if (c.x < -300) c.x += 2400; }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; }
+    parts = parts.filter((p) => p.life > 0);
+    if (state === 'dying') {
+      P.vy += G * dt; P.y += P.vy * dt;
+      dieT -= dt;
+      if (dieT <= 0) afterDeath();
+      return;
+    }
+    if (state !== 'playing') return;
+    time += dt;
+
+    // platforms
+    for (const p of plats) {
+      p.ph += dt * p.sp;
+      const f = (1 - Math.cos(p.ph * Math.PI)) / 2;
+      const nx = p.ax === 'x' ? p.x0 + f * p.range : p.x0;
+      const ny = p.ax === 'y' ? p.y0 - f * p.range : p.y0;
+      p.dx = nx - p.x; p.dy = ny - p.y; p.x = nx; p.y = ny;
+    }
+    if (P.ground) { P.x += P.ground.dx; P.y = P.ground.y - P.h; }
+
+    // input
+    const dir = (keys('KeyD', 'ArrowRight') ? 1 : 0) - (keys('KeyA', 'ArrowLeft') ? 1 : 0);
+    const acc = P.onGround ? 2600 : 1600;
+    if (dir) { P.vx += dir * acc * dt; P.face = dir; }
+    else { const fr = P.onGround ? 2400 : 600; P.vx -= Math.sign(P.vx) * Math.min(Math.abs(P.vx), fr * dt); }
+    P.vx = clamp(P.vx, -RUN, RUN);
+
+    if (P.onGround) P.coyote = 0.1; else P.coyote -= dt;
+    if (P.buffer > 0) P.buffer -= dt;
+    if (P.buffer > 0 && P.coyote > 0) {
+      P.vy = -JUMP; P.buffer = 0; P.coyote = 0; P.sq = -0.25; P.ground = null;
+      sfx('jump');
+    }
+    const wasGround = P.onGround;
+    moveBody(P, dt);
+    if (!wasGround && P.onGround) { P.sq = 0.22; for (let i = 0; i < 5; i++) parts.push({ x: P.x + P.w / 2, y: P.y + P.h, vx: rand(-80, 80), vy: rand(-80, -20), life: 0.35, col: '#fff', s: 4 }); }
+    P.sq *= Math.pow(0.0005, dt);
+    P.run += Math.abs(P.vx) * dt * 0.05;
+
+    // hazards
+    if (P.y > ROWS * T + 40) return die();
+    const l = Math.floor(P.x / T), r = Math.floor((P.x + P.w - 1) / T), tp = Math.floor(P.y / T), bt = Math.floor((P.y + P.h - 1) / T);
+    for (let ty = tp; ty <= bt; ty++) for (let tx = l; tx <= r; tx++) {
+      if (tile(tx, ty) === '^') {
+        const sx = tx * T + 4, sy = ty * T + 18;
+        if (P.x + P.w > sx && P.x < sx + T - 8 && P.y + P.h > sy) return die();
+      }
+    }
+    // springs
+    for (const s of springs) {
+      if (P.vy >= 0 && P.x + P.w > s.x && P.x < s.x + s.w && P.y + P.h >= s.y - 4 && P.y + P.h <= s.y + 16) {
+        P.vy = -SPRING; P.sq = -0.35; s.sq = 1; P.coyote = 0; P.ground = null; sfx('power');
+      }
+      if (s.sq > 0) s.sq -= dt * 4;
+    }
+    // coins
+    for (const c of coins) {
+      if (c.taken) continue;
+      if (Math.abs(c.x - (P.x + P.w / 2)) < 20 && Math.abs(c.y - (P.y + P.h / 2)) < 24) {
+        c.taken = true; coinCount++; score += 10; sfx('coin');
+        for (let i = 0; i < 6; i++) parts.push({ x: c.x, y: c.y, vx: rand(-120, 120), vy: rand(-200, -60), life: 0.4, col: '#ffd34d', s: 4 });
+        sync();
+      }
+    }
+    // enemies
+    for (const e of foes) {
+      if (!e.alive) { e.y += 300 * dt; continue; }
+      e.ph += dt * 10;
+      e.hitWall = false;
+      const ahead = e.vx > 0 ? Math.floor((e.x + e.w + 2) / T) : Math.floor((e.x - 2) / T);
+      const footRow = Math.floor((e.y + e.h + 2) / T), midRow = Math.floor((e.y + e.h - 4) / T);
+      if (e.vy === 0 && (!solid(tile(ahead, footRow)) && tile(ahead, footRow) !== '-' || tile(ahead, midRow) === '^')) e.vx = -e.vx;
+      const dirBefore = e.vx;
+      moveBody(e, dt, true);
+      if (e.hitWall) e.vx = -dirBefore;
+      if (P.x + P.w > e.x + 2 && P.x < e.x + e.w - 2 && P.y + P.h > e.y + 2 && P.y < e.y + e.h) {
+        if (P.vy > 60 && P.y + P.h - e.y < 18) {
+          e.alive = false; P.vy = -520; score += 50; sfx('stomp'); sync();
+          for (let i = 0; i < 10; i++) parts.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: rand(-160, 160), vy: rand(-260, -60), life: 0.5, col: '#8a5cf6', s: 5 });
+        } else return die();
+      }
+    }
+    foes = foes.filter((e) => e.alive || e.y < ROWS * T + 60);
+    // finish
+    if (flag && P.x + P.w > flag.x - 6) return finish();
+    shell.setScore(score);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const target = clamp(P.x + P.w / 2 - W * 0.4, 0, LW * T - W);
+    cam += (target - cam) * 0.12;
+    const cx = Math.round(cam);
+    ctx.drawImage(sky, 0, 0);
+    for (const c of clouds) {
+      const x = ((c.x - cam * 0.08) % 2400 + 2400) % 2400 - 300;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath();
+      ctx.ellipse(x, c.y, 60 * c.s, 22 * c.s, 0, 0, 7);
+      ctx.ellipse(x + 40 * c.s, c.y - 12 * c.s, 42 * c.s, 26 * c.s, 0, 0, 7);
+      ctx.ellipse(x - 34 * c.s, c.y - 4 * c.s, 34 * c.s, 18 * c.s, 0, 0, 7);
+      ctx.fill();
+    }
+    for (const [img, f, yo] of [[FAR, 0.15, 20], [NEAR, 0.35, 60]]) {
+      const ox = -((cam * f) % img.width);
+      ctx.drawImage(img, ox, yo); ctx.drawImage(img, ox + img.width, yo);
+    }
+
+    ctx.save();
+    ctx.translate(-cx, 0);
+    // tiles
+    const x0 = Math.max(0, Math.floor(cx / T) - 1), x1 = Math.min(LW - 1, Math.floor((cx + W) / T) + 1);
+    for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) {
+      const c = map[y][x];
+      if (c === '#') ctx.drawImage(solid(tile(x, y - 1)) ? TILE.dirt : TILE.grass, x * T, y * T);
+      else if (c === '=') ctx.drawImage(TILE.stone, x * T, y * T);
+      else if (c === '-') ctx.drawImage(TILE.plank, x * T, y * T);
+      else if (c === '^') ctx.drawImage(TILE.spike, x * T, y * T);
+    }
+    // moving platforms
+    for (const p of plats) {
+      ctx.fillStyle = '#6f7f99'; ctx.fillRect(p.x, p.y + 4, p.w, p.h);
+      ctx.fillStyle = '#c9d5e6'; ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.fillStyle = '#ffb547';
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(p.x + T * i + T / 2, p.y + 11, 3, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,181,71,.35)';
+      ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, p.y + p.h + 10, 26, 6 + Math.sin(t * 12) * 2, 0, 0, 7); ctx.fill();
+    }
+    // springs
+    for (const s of springs) {
+      const sq = Math.max(0, s.sq) * 6;
+      ctx.strokeStyle = '#596b85'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i++) ctx.lineTo(s.x + (i % 2 ? 6 : s.w - 6), s.y + 6 + sq + (i * (8 - sq)) / 4);
+      ctx.stroke();
+      ctx.fillStyle = '#ff6b5b'; ctx.fillRect(s.x, s.y + sq, s.w, 6);
+      ctx.fillStyle = '#596b85'; ctx.fillRect(s.x + 2, s.y + 12, s.w - 4, 3);
+    }
+    // coins
+    for (const c of coins) {
+      if (c.taken || c.x < cx - 40 || c.x > cx + W + 40) continue;
+      const sx = Math.abs(Math.cos(t * 3 + c.ph));
+      const y = c.y + Math.sin(t * 3 + c.ph) * 3;
+      ctx.fillStyle = '#e8a317'; ctx.beginPath(); ctx.ellipse(c.x, y, 10 * sx + 1, 11, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.ellipse(c.x, y, 7 * sx + 0.5, 8, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(c.x - 2 * sx, y - 5, 2 * sx, 6);
+    }
+    // flag / beacon
+    if (flag) {
+      ctx.fillStyle = '#5b6b82'; ctx.fillRect(flag.x - 3, flag.y - 150, 6, 150);
+      ctx.fillStyle = '#3e4a5c'; ctx.fillRect(flag.x - 14, flag.y - 10, 28, 10);
+      const wv = Math.sin(t * 5) * 6;
+      ctx.fillStyle = '#2b9eea';
+      ctx.beginPath(); ctx.moveTo(flag.x + 3, flag.y - 146); ctx.quadraticCurveTo(flag.x + 30, flag.y - 140 + wv, flag.x + 60, flag.y - 134); ctx.lineTo(flag.x + 3, flag.y - 110); ctx.fill();
+      const gl = ctx.createRadialGradient(flag.x, flag.y - 160, 2, flag.x, flag.y - 160, 34);
+      gl.addColorStop(0, 'rgba(255,240,170,1)'); gl.addColorStop(1, 'rgba(255,200,80,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(flag.x, flag.y - 160, 34 + Math.sin(t * 4) * 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffb547'; ctx.beginPath(); ctx.moveTo(flag.x, flag.y - 172); ctx.lineTo(flag.x + 8, flag.y - 160); ctx.lineTo(flag.x, flag.y - 148); ctx.lineTo(flag.x - 8, flag.y - 160); ctx.fill();
+    }
+    // enemies
+    for (const e of foes) {
+      ctx.save();
+      ctx.translate(e.x + e.w / 2, e.y + e.h);
+      if (!e.alive) ctx.scale(1, -1);
+      const leg = Math.sin(e.ph) * 3;
+      ctx.strokeStyle = '#3b2a66'; ctx.lineWidth = 3;
+      ctx.beginPath(); [-10, -2, 6].forEach((lx, i) => { ctx.moveTo(lx, -6); ctx.lineTo(lx + (i % 2 ? leg : -leg), 0); }); ctx.stroke();
+      ctx.fillStyle = '#8a5cf6'; ctx.beginPath(); ctx.ellipse(0, -12, 16, 12, 0, Math.PI, 0); ctx.fill();
+      ctx.fillRect(-16, -12, 32, 5);
+      ctx.fillStyle = '#b79bff'; ctx.beginPath(); ctx.ellipse(-4, -18, 6, 3, -0.3, 0, 7); ctx.fill();
+      const fx = e.vx > 0 ? 1 : -1;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx * 10, -14, 4.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1d1340'; ctx.beginPath(); ctx.arc(fx * 11.5, -14, 2.2, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    drawPlayer();
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 2.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // timer pill
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 14, 120, 34, 17) : ctx.rect(14, 14, 120, 34); ctx.fill();
+    ctx.fillStyle = '#17324a'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`${(time || 0).toFixed(1)}s`, 30, 37);
+    ctx.fillStyle = '#5b7690'; ctx.font = '600 12px Nunito, sans-serif'; ctx.fillText(`par ${PAR[li || 0]}s`, 80, 36);
+  }
+
+  function drawPlayer() {
+    const bob = P.onGround && Math.abs(P.vx) > 20 ? Math.abs(Math.sin(P.run)) * 2 : 0;
+    const sq = state === 'dying' ? 0 : P.sq;
+    const sx = 1 + sq * 0.6, sy = 1 - sq;
+    ctx.save();
+    ctx.translate(P.x + P.w / 2, P.y + P.h);
+    if (state === 'dying') ctx.rotate(Math.sin(t * 20) * 0.3);
+    ctx.scale(P.face * sx, sy);
+    // legs
+    const step = P.onGround ? Math.sin(P.run) * 5 : 3;
+    ctx.fillStyle = '#3e4a5c';
+    ctx.fillRect(-8 + step * 0.3, -9, 6, 9); ctx.fillRect(2 - step * 0.3, -9, 6, 9);
+    // body
+    ctx.translate(0, -bob);
+    ctx.fillStyle = '#ff9f1c';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-12, -30, 24, 23, 9) : ctx.rect(-12, -30, 24, 23); ctx.fill();
+    ctx.fillStyle = '#e07b00'; ctx.fillRect(-12, -14, 24, 4);
+    // backpack
+    ctx.fillStyle = '#2b9eea'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-16, -27, 7, 15, 3) : ctx.rect(-16, -27, 7, 15); ctx.fill();
+    // head
+    ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(2, -36, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a3b22'; ctx.beginPath(); ctx.arc(1, -39, 10, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    // goggles
+    ctx.fillStyle = '#2b9eea'; ctx.fillRect(-8, -41, 18, 4);
+    ctx.fillStyle = '#d9f1ff'; ctx.beginPath(); ctx.arc(7, -39, 3.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#17324a'; ctx.beginPath(); ctx.arc(8, -34, 1.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  intro();
+  shell.loop(update, render);
+  window.__game = {
+    get state() { return state; }, get score() { return score; }, get player() { return P; }, get level() { return li; },
+    get flag() { return flag; }, get plats() { return plats; }, get foes() { return foes; }, get map() { return map; }, get lives() { return lives; }, shell, newGame, startLevel
+  };
+})();
+
+</script>
+</body>
+</html>

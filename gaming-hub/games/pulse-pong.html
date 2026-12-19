@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse Pong — Gaming Hub</title>
+<meta name="description" content="Pulse Pong: fast table-tennis rallies against the CPU or a friend on the same keyboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123a8f'/%3E%3Crect x='4' y='9' width='4' height='14' rx='2' fill='%23ff8a3d'/%3E%3Crect x='24' y='9' width='4' height='14' rx='2' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+</head>
+<body data-skin="pong" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Pulse Pong game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const W = 960, H = 600, PW = 14, PH = 96, WIN = 7, M = 26;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sfx = (n) => GH.sfx.play(n);
+  const AI = { easy: { sp: 300, err: 70, look: false }, normal: { sp: 430, err: 32, look: true }, hard: { sp: 600, err: 10, look: true } };
+
+  let state = 'menu', mode = 'cpu', diff = 'normal';
+  const shell = new GameShell({
+    id: 'pulse-pong',
+    bestLabel: 'Best rally',
+    stats: [{ id: 'rally', label: 'Rally', value: '0' }, { id: 'mode', label: 'Mode', value: 'vs CPU' }],
+    canPause: () => state === 'playing' || state === 'serve',
+    onRestart: () => startMatch()
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+  const keys = (...c) => c.some((x) => shell.keys.has(x));
+
+  let p1, p2, ball, s1, s2, rally, serveT, serveDir, t, flashes, aiTarget, aiErr, pointer1 = null, pointer2 = null;
+
+  function resetBall(dir) {
+    ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 9, trail: [], sp: 430 };
+    serveDir = dir;
+    serveT = 1;
+    state = 'serve';
+    rally = 0;
+    shell.setStat('rally', '0');
+  }
+  function startMatch() {
+    p1 = { x: M + 14, y: H / 2, vy: 0, hit: 0 };
+    p2 = { x: W - M - 14 - PW, y: H / 2, vy: 0, hit: 0 };
+    s1 = 0; s2 = 0; t = 0; flashes = []; aiErr = 0;
+    shell.hideOverlay();
+    shell.setStat('mode', mode === 'cpu' ? `vs CPU · ${diff[0].toUpperCase() + diff.slice(1)}` : '2 players');
+    syncScore();
+    resetBall(Math.random() < 0.5 ? -1 : 1);
+    shell.focusStage();
+  }
+  function syncScore() { shell.setScore(`${s1} – ${s2}`); }
+
+  function menu() {
+    state = 'menu';
+    p1 = { x: M + 14, y: H / 2, vy: 0, hit: 0 };
+    p2 = { x: W - M - 14 - PW, y: H / 2, vy: 0, hit: 0 };
+    s1 = 0; s2 = 0; t = 0; flashes = [];
+    ball = { x: W / 2, y: H / 2, vx: 300, vy: 180, r: 9, trail: [], sp: 340 };
+    shell.overlay({
+      kicker: 'Sports · Multiplayer',
+      title: 'Pulse Pong',
+      text: 'First to seven wins. Play the CPU, or hand a friend the arrow keys.',
+      html: `<div class="ov-stats"><div><span>Best rally</span><b>${GH.fmt(shell.best)}</b></div><div><span>Player 1</span><b>W S</b></div><div><span>Player 2</span><b>↑ ↓</b></div></div>`,
+      buttons: [
+        { label: 'Easy CPU', onClick: () => go('cpu', 'easy') },
+        { label: 'Normal CPU', icon: 'play', primary: true, onClick: () => go('cpu', 'normal') },
+        { label: 'Hard CPU', onClick: () => go('cpu', 'hard') },
+        { label: '2 players', icon: 'multiplayer', onClick: () => go('2p') }
+      ]
+    });
+  }
+  function go(m, d) { mode = m; if (d) diff = d; startMatch(); }
+
+  function endMatch() {
+    state = 'over';
+    const p1won = s1 > s2;
+    sfx(mode === 'cpu' && !p1won ? 'lose' : 'win');
+    const title = mode === 'cpu' ? (p1won ? 'You win!' : 'CPU takes it') : p1won ? 'Player 1 wins!' : 'Player 2 wins!';
+    shell.overlay({
+      kicker: 'Match over',
+      title,
+      html: `<div class="ov-stats"><div><span>Final</span><b>${s1} – ${s2}</b></div><div><span>Best rally</span><b>${GH.fmt(shell.best)}</b></div></div>`,
+      buttons: [{ label: 'Rematch', icon: 'restart', primary: true, onClick: startMatch }, { label: 'Change mode', icon: 'grid', onClick: menu }]
+    });
+  }
+
+  function predictY() {
+    // where the ball will cross the CPU paddle line, including wall bounces
+    let x = ball.x, y = ball.y, vx = ball.vx, vy = ball.vy;
+    if (vx <= 0) return H / 2;
+    const top = M + ball.r, bot = H - M - ball.r;
+    const tt = (p2.x - x) / vx;
+    y += vy * tt;
+    const span = bot - top;
+    let m = (y - top) % (2 * span);
+    if (m < 0) m += 2 * span;
+    return top + (m > span ? 2 * span - m : m);
+  }
+
+  function update(dt) {
+    t += dt;
+    for (const f of flashes) f.life -= dt;
+    flashes = flashes.filter((f) => f.life > 0);
+
+    // paddles
+    const move = (p, up, down, ptr) => {
+      const dir = (down ? 1 : 0) - (up ? 1 : 0);
+      if (dir) p.y += dir * 560 * dt;
+      else if (ptr !== null) p.y += (ptr - p.y) * Math.min(1, dt * 18);
+      p.y = clamp(p.y, M + PH / 2, H - M - PH / 2);
+      if (p.hit > 0) p.hit -= dt;
+    };
+    if (state === 'menu') {
+      // attract mode: two CPUs
+      p1.y += clamp(ball.y - p1.y, -280 * dt, 280 * dt);
+      p2.y += clamp(ball.y - p2.y, -280 * dt, 280 * dt);
+    } else if (state === 'playing' || state === 'serve') {
+      if (mode === 'cpu') {
+        move(p1, keys('KeyW', 'ArrowUp'), keys('KeyS', 'ArrowDown'), pointer1);
+        const A = AI[diff];
+        let ty = H / 2;
+        if (ball.vx > 0) ty = (A.look ? predictY() : ball.y) + aiErr;
+        p2.y += clamp(ty - p2.y, -A.sp * dt, A.sp * dt);
+        p2.y = clamp(p2.y, M + PH / 2, H - M - PH / 2);
+        if (p2.hit > 0) p2.hit -= dt;
+      } else {
+        move(p1, keys('KeyW'), keys('KeyS'), pointer1);
+        move(p2, keys('ArrowUp'), keys('ArrowDown'), pointer2);
+      }
+    }
+    if (state === 'serve') {
+      serveT -= dt;
+      ball.x = W / 2; ball.y = H / 2 + Math.sin(t * 3) * 40;
+      if (serveT <= 0) {
+        const a = rand(-0.5, 0.5);
+        ball.vx = Math.cos(a) * ball.sp * serveDir; ball.vy = Math.sin(a) * ball.sp;
+        state = 'playing';
+        aiErr = rand(-1, 1) * AI[diff].err;
+        sfx('blip');
+      }
+      return;
+    }
+    if (state !== 'playing' && state !== 'menu') return;
+
+    const steps = Math.ceil((Math.hypot(ball.vx, ball.vy) * dt) / 6);
+    for (let i = 0; i < steps; i++) if (step(dt / steps)) return;
+    ball.trail.push({ x: ball.x, y: ball.y });
+    if (ball.trail.length > 14) ball.trail.shift();
+  }
+
+  function step(dt) {
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    if (ball.y < M + ball.r) { ball.y = M + ball.r; ball.vy = Math.abs(ball.vy); sfx('blip'); }
+    if (ball.y > H - M - ball.r) { ball.y = H - M - ball.r; ball.vy = -Math.abs(ball.vy); sfx('blip'); }
+    for (const [p, side] of [[p1, 1], [p2, -1]]) {
+      const inX = side === 1 ? ball.x - ball.r < p.x + PW && ball.x > p.x && ball.vx < 0 : ball.x + ball.r > p.x && ball.x < p.x + PW && ball.vx > 0;
+      if (inX && Math.abs(ball.y - p.y) < PH / 2 + ball.r) {
+        const off = clamp((ball.y - p.y) / (PH / 2), -1, 1);
+        const a = off * 0.95;
+        ball.sp = Math.min(1050, ball.sp + 26);
+        ball.vx = Math.cos(a) * ball.sp * side;
+        ball.vy = Math.sin(a) * ball.sp;
+        ball.x = side === 1 ? p.x + PW + ball.r : p.x - ball.r;
+        p.hit = 0.15;
+        flashes.push({ x: ball.x, y: ball.y, life: 0.3, col: side === 1 ? '#ff8a3d' : '#ffffff' });
+        if (state === 'playing') {
+          rally++;
+          shell.setStat('rally', String(rally));
+          aiErr = rand(-1, 1) * AI[diff].err;
+        }
+        sfx('bounce');
+      }
+    }
+    if (ball.x < -30 || ball.x > W + 30) {
+      if (state === 'menu') { ball.x = W / 2; ball.vx = -ball.vx; return false; }
+      const p2scored = ball.x < 0;
+      if (p2scored) s2++; else s1++;
+      syncScore();
+      if (rally > 0 && shell.submit(rally)) shell.toast(`New best rally: ${rally}`);
+      sfx(p2scored && mode === 'cpu' ? 'hit' : 'coin');
+      flashes.push({ x: p2scored ? 0 : W, y: ball.y, life: 0.6, col: p2scored ? '#ffffff' : '#ff8a3d', big: true });
+      if (s1 >= WIN || s2 >= WIN) { endMatch(); return true; }
+      resetBall(p2scored ? -1 : 1);
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- render ---------- */
+  const court = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0d1f4d'; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(0, M, 0, H - M);
+    gr.addColorStop(0, '#1a4bb8'); gr.addColorStop(1, '#123a8f');
+    g.fillStyle = gr; g.fillRect(M, M, W - 2 * M, H - 2 * M);
+    // subtle texture
+    g.fillStyle = 'rgba(255,255,255,.025)';
+    for (let i = 0; i < 2000; i++) g.fillRect(M + Math.random() * (W - 2 * M), M + Math.random() * (H - 2 * M), 2, 2);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4; g.strokeRect(M + 2, M + 2, W - 2 * M - 4, H - 2 * M - 4);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(M, H / 2); g.lineTo(W - M, H / 2); g.stroke();
+    // net
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    for (let y = M + 6; y < H - M; y += 22) g.fillRect(W / 2 - 2, y, 4, 12);
+    return c;
+  })();
+
+  function paddle(p, col, glow) {
+    ctx.save();
+    ctx.shadowColor = glow; ctx.shadowBlur = p.hit > 0 ? 26 : 10;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x, p.y - PH / 2, PW, PH, 7) : ctx.rect(p.x, p.y - PH / 2, PW, PH); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(p.x + 4, p.y - PH / 2 + 10, 3, PH - 20);
+  }
+
+  function render() {
+    ctx.drawImage(court, 0, 0);
+    // big score
+    ctx.font = '700 120px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillText(s1, W / 4, H / 2); ctx.fillText(s2, (W * 3) / 4, H / 2);
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 13px "Chakra Petch", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillText(mode === 'cpu' ? 'YOU' : 'PLAYER 1', W / 4, M + 24);
+    ctx.fillText(mode === 'cpu' ? 'CPU' : 'PLAYER 2', (W * 3) / 4, M + 24);
+
+    // trail
+    ball.trail.forEach((p, i) => {
+      const a = i / ball.trail.length;
+      ctx.fillStyle = `rgba(255,${180 + a * 60},${120 + a * 100},${a * 0.45})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * a, 0, 7); ctx.fill();
+    });
+    for (const f of flashes) {
+      ctx.strokeStyle = f.col; ctx.globalAlpha = f.life * (f.big ? 1.5 : 3);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(f.x, f.y, (f.big ? 120 : 40) * (1 - f.life / (f.big ? 0.6 : 0.3)) + 6, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    paddle(p1, '#ff8a3d', '#ff8a3d');
+    paddle(p2, '#f2f5f7', '#9fc0ff');
+    // shadow + ball
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(ball.x + 5, ball.y + 7, ball.r, ball.r * 0.7, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill(); ctx.restore();
+    if (state === 'serve') {
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = '700 22px "Chakra Petch", sans-serif';
+      ctx.fillText(serveDir < 0 ? '← serve' : 'serve →', W / 2, H / 2 - 70);
+    }
+    // speed meter
+    const f = clamp((ball.sp - 400) / 650, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(W / 2 - 80, H - M + 8, 160, 6);
+    ctx.fillStyle = '#ff8a3d'; ctx.fillRect(W / 2 - 80, H - M + 8, 160 * f, 6);
+  }
+
+  /* ---------- pointer (mouse + multi-touch) ---------- */
+  const ptrSide = new Map();
+  cv.addEventListener('pointerdown', (e) => {
+    const p = shell.toCanvas(e);
+    const side = mode === '2p' && p.x > W / 2 ? 2 : 1;
+    ptrSide.set(e.pointerId, side);
+    if (side === 1) pointer1 = p.y; else pointer2 = p.y;
+    cv.setPointerCapture?.(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = shell.toCanvas(e);
+    const side = ptrSide.get(e.pointerId) || (e.pointerType === 'mouse' ? 1 : 0);
+    if (side === 1) pointer1 = p.y; else if (side === 2) pointer2 = p.y;
+  });
+  const up = (e) => { if (e.pointerType !== 'mouse') { const s = ptrSide.get(e.pointerId); if (s === 1) pointer1 = null; if (s === 2) pointer2 = null; } ptrSide.delete(e.pointerId); };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  window.addEventListener('keydown', (e) => { if (['KeyW', 'KeyS'].includes(e.code)) pointer1 = null; if (['ArrowUp', 'ArrowDown'].includes(e.code)) mode === '2p' ? (pointer2 = null) : (pointer1 = null); });
+
+  menu();
+  shell.loop(update, render);
+  window.__game = { get state() { return state; }, get score() { return [s1, s2]; }, get ball() { return ball; }, go, get p1() { return p1; } };
+})();
+</script>
+</body>
+</html>

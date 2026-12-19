@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1640"/><stop offset="1" stop-color="#140b1f"/></linearGradient>
+    <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2f8c"/><stop offset="1" stop-color="#3b1f5b"/></linearGradient>
+    <g id="m"><circle r="22" fill="#1a9b79" cy="3"/><circle r="22" fill="#36e2b4"/><circle r="15" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="3"/><ellipse cx="-7" cy="-8" rx="6" ry="3.5" fill="#fff" opacity=".4" transform="rotate(-30 -7 -8)"/></g>
+    <g id="c"><circle r="22" fill="#c23048" cy="3"/><circle r="22" fill="#ff5d73"/><circle r="15" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="3"/><ellipse cx="-7" cy="-8" rx="6" ry="3.5" fill="#fff" opacity=".4" transform="rotate(-30 -7 -8)"/></g>
+    <mask id="holes"><rect width="640" height="400" fill="#fff"/>
+      <g fill="#000"><circle cx="175" cy="125" r="22"/><circle cx="233" cy="125" r="22"/><circle cx="291" cy="125" r="22"/><circle cx="349" cy="125" r="22"/><circle cx="407" cy="125" r="22"/><circle cx="465" cy="125" r="22"/><circle cx="175" cy="183" r="22"/><circle cx="233" cy="183" r="22"/><circle cx="291" cy="183" r="22"/><circle cx="349" cy="183" r="22"/><circle cx="407" cy="183" r="22"/><circle cx="465" cy="183" r="22"/><circle cx="175" cy="241" r="22"/><circle cx="233" cy="241" r="22"/><circle cx="291" cy="241" r="22"/><circle cx="349" cy="241" r="22"/><circle cx="407" cy="241" r="22"/><circle cx="465" cy="241" r="22"/><circle cx="175" cy="299" r="22"/><circle cx="233" cy="299" r="22"/><circle cx="291" cy="299" r="22"/><circle cx="349" cy="299" r="22"/><circle cx="407" cy="299" r="22"/><circle cx="465" cy="299" r="22"/><circle cx="175" cy="357" r="22"/><circle cx="233" cy="357" r="22"/><circle cx="291" cy="357" r="22"/><circle cx="349" cy="357" r="22"/><circle cx="407" cy="357" r="22"/><circle cx="465" cy="357" r="22"/></g></mask>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <circle cx="80" cy="80" r="60" fill="#fff" opacity=".03"/><circle cx="560" cy="320" r="90" fill="#fff" opacity=".03"/>
+  <use href="#c" x="175" y="357"/><use href="#m" x="233" y="357"/><use href="#m" x="291" y="357"/><use href="#c" x="349" y="357"/><use href="#c" x="407" y="357"/><use href="#m" x="465" y="357"/>
+  <use href="#c" x="233" y="299"/><use href="#m" x="291" y="299"/><use href="#c" x="349" y="299"/><use href="#m" x="407" y="299"/>
+  <use href="#c" x="291" y="241"/><use href="#m" x="349" y="241"/><use href="#c" x="407" y="241"/>
+  <use href="#m" x="407" y="183"/>
+  <rect x="146" y="96" width="348" height="300" rx="22" fill="url(#bd)" mask="url(#holes)"/>
+  <path d="M233 357 L407 183" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+  <use href="#m" x="320" y="50"/>
+  <path d="M320 80 v8" stroke="#36e2b4" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+</svg>

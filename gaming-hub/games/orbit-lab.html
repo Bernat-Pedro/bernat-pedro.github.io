@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Lab — Gaming Hub</title>
+<meta name="description" content="Orbit Lab: an orbital mechanics simulation game. Launch satellites into stable orbits around planets and moons.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305070f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%234f8cff'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='6' fill='none' stroke='%23ffb86b' stroke-width='2' transform='rotate%28-25 16 16%29'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+
+</head>
+<body data-skin="orbit" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Orbit Lab game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const W = 960, H = 640, CX = W / 2, CY = H / 2;
+  const MAX_SATS = 10, VMAX = 380, PREDICT = 7;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sfx = (n) => GH.sfx.play(n);
+  const SAT_COLS = ['#ffb86b', '#9d8cff', '#6ff0c4', '#ff7eb6', '#7cc7ff', '#ffe066', '#ff8f6b', '#b6ff7c', '#e0b3ff', '#8af'];
+
+  /* Bodies move on rails so the prediction is exact. */
+  const MISSIONS = [
+    { name: 'First orbit', need: 1, hold: 10, planets: [{ r: 44, mu: 2.2e6 }], moons: [], debris: 0, brief: 'Put one satellite into a stable orbit and keep it there for 10 seconds.' },
+    { name: 'Constellation', need: 3, hold: 18, planets: [{ r: 44, mu: 2.2e6 }], moons: [], debris: 0, brief: 'Three satellites, all in orbit at once, without colliding.' },
+    { name: 'Moonrise', need: 3, hold: 20, planets: [{ r: 42, mu: 2.2e6 }], moons: [{ R: 250, w: 0.32, r: 15, mu: 7e4, ph: 0 }], debris: 0, brief: 'A moon now circles the planet. Its pull bends anything that passes close.' },
+    { name: 'Twin moons', need: 4, hold: 22, planets: [{ r: 40, mu: 2.2e6 }], moons: [{ R: 155, w: 0.5, r: 10, mu: 1.4e4, ph: 1 }, { R: 330, w: -0.22, r: 14, mu: 2.8e4, ph: 3 }], debris: 0, brief: 'Two moons orbit in opposite directions. Find the quiet lanes between them.' },
+    { name: 'Debris belt', need: 4, hold: 24, planets: [{ r: 40, mu: 2.2e6 }], moons: [{ R: 320, w: 0.22, r: 14, mu: 5e4, ph: 2 }], debris: 16, brief: 'A ring of debris sweeps around the planet. Anything it touches is destroyed.' },
+    { name: 'Binary', need: 4, hold: 28, binary: true, planets: [{ r: 24, mu: 1.15e6 }, { r: 24, mu: 1.15e6 }], moons: [], debris: 0, brief: 'Two planets circle each other. Wide orbits around both are the safest.' }
+  ];
+
+  let state = 'ready', M, mi, sats, parts, simT, hold, score, crashes, fast, aim, t, nextCol;
+  const shell = new GameShell({
+    id: 'orbit-lab',
+    stats: [{ id: 'mission', label: 'Mission', value: '1 / 6' }, { id: 'orbit', label: 'In orbit', value: '0 / 1' }],
+    canPause: () => state === 'playing',
+    onRestart: () => newGame(),
+    onKey: (code) => {
+      if (state !== 'playing') return;
+      if (code === 'Space') { fast = !fast; shell.toast(fast ? 'Time × 3' : 'Normal speed', 900); }
+      if (code === 'KeyX' && sats.length) { sats.forEach((s) => boom(s.x, s.y, s.col, 8)); sats = []; sfx('whoosh'); }
+    }
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+
+  /* ---------- static backdrop ---------- */
+  const bg = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#03040a'; g.fillRect(0, 0, W, H);
+    const n1 = g.createRadialGradient(780, 120, 10, 780, 120, 420);
+    n1.addColorStop(0, 'rgba(157,140,255,.16)'); n1.addColorStop(1, 'rgba(157,140,255,0)');
+    g.fillStyle = n1; g.fillRect(0, 0, W, H);
+    const n2 = g.createRadialGradient(120, 560, 10, 120, 560, 380);
+    n2.addColorStop(0, 'rgba(255,184,107,.08)'); n2.addColorStop(1, 'rgba(255,184,107,0)');
+    g.fillStyle = n2; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 420; i++) {
+      g.globalAlpha = rand(0.15, 0.9);
+      g.fillStyle = Math.random() < 0.1 ? '#ffd9b0' : '#dfe6ff';
+      const s = Math.random() < 0.08 ? 1.8 : 1;
+      g.fillRect(Math.random() * W, Math.random() * H, s, s);
+    }
+    g.globalAlpha = 1;
+    return c;
+  })();
+
+  /* ---------- bodies on rails ---------- */
+  function bodiesAt(time) {
+    const out = [];
+    if (M.binary) {
+      const a = time * 1.1;
+      out.push({ x: CX + Math.cos(a) * 42, y: CY + Math.sin(a) * 42, r: M.planets[0].r, mu: M.planets[0].mu, kind: 'planet', i: 0 });
+      out.push({ x: CX - Math.cos(a) * 42, y: CY - Math.sin(a) * 42, r: M.planets[1].r, mu: M.planets[1].mu, kind: 'planet', i: 1 });
+    } else out.push({ x: CX, y: CY, r: M.planets[0].r, mu: M.planets[0].mu, kind: 'planet', i: 0 });
+    M.moons.forEach((m, i) => {
+      const a = m.ph + time * m.w;
+      out.push({ x: CX + Math.cos(a) * m.R, y: CY + Math.sin(a) * m.R, r: m.r, mu: m.mu, kind: 'moon', i });
+    });
+    return out;
+  }
+  function debrisAt(time) {
+    const out = [];
+    for (let i = 0; i < M.debris; i++) {
+      const a = (i / M.debris) * Math.PI * 2 + time * 0.16 + Math.sin(i * 3.1) * 0.12;
+      const R = 198 + Math.sin(i * 7.3) * 10;
+      out.push({ x: CX + Math.cos(a) * R, y: CY + Math.sin(a) * R, r: 6 + (i % 3) * 2, i });
+    }
+    return out;
+  }
+  function accel(x, y, bodies) {
+    let ax = 0, ay = 0;
+    for (const b of bodies) {
+      const dx = b.x - x, dy = b.y - y;
+      const d2 = dx * dx + dy * dy + 25;
+      const inv = b.mu / (d2 * Math.sqrt(d2));
+      ax += dx * inv; ay += dy * inv;
+    }
+    return [ax, ay];
+  }
+  // returns null if fine, or a reason string
+  function hazard(x, y, bodies, debris) {
+    for (const b of bodies) if (Math.hypot(b.x - x, b.y - y) < b.r + 2) return b.kind;
+    for (const d of debris) if (Math.hypot(d.x - x, d.y - y) < d.r + 3) return 'debris';
+    if (x < -360 || x > W + 360 || y < -360 || y > H + 360) return 'escape';
+    return null;
+  }
+
+  /* ---------- flow ---------- */
+  function newGame() { score = 0; crashes = 0; startMission(0); }
+  function startMission(i) {
+    mi = i; M = MISSIONS[i];
+    sats = []; parts = []; simT = 0; hold = 0; fast = false; aim = null; nextCol = 0; t = 0;
+    state = 'brief';
+    shell.setStat('mission', `${i + 1} / ${MISSIONS.length}`);
+    sync();
+    shell.overlay({
+      kicker: `Mission ${i + 1} of ${MISSIONS.length}`,
+      title: M.name,
+      text: M.brief,
+      html: `<div class="ov-stats"><div><span>Satellites needed</span><b>${M.need}</b></div><div><span>Hold for</span><b>${M.hold}s</b></div></div>`,
+      buttons: [{ label: 'Begin mission', icon: 'play', primary: true, onClick: () => { state = 'playing'; shell.hideOverlay(); shell.focusStage(); } }]
+    });
+  }
+  function intro() {
+    score = 0; mi = 0; M = MISSIONS[0]; sats = []; parts = []; simT = 0; hold = 0; t = 0; fast = false; aim = null; nextCol = 0;
+    // demo satellite for the attract screen
+    sats.push(makeSat(CX + 150, CY, 0, -Math.sqrt(2.2e6 / 150)));
+    state = 'ready';
+    shell.overlay({
+      kicker: 'Simulation',
+      title: 'Orbit Lab',
+      text: 'Real gravity, real orbits. Drag anywhere in space to launch a satellite — the path preview shows where it will go.',
+      html: `<div class="ov-stats"><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div><div><span>Missions</span><b>6</b></div></div>`,
+      buttons: [{ label: 'Open the lab', icon: 'play', primary: true, onClick: newGame }]
+    });
+  }
+  function sync() {
+    const stable = sats.filter((s) => s.age > 2).length;
+    shell.setStat('orbit', `${stable} / ${M.need}`);
+    shell.setScore(score);
+  }
+  function complete() {
+    state = 'done';
+    sfx('win');
+    const bonus = 400 + mi * 150 + Math.max(0, 300 - crashes * 60);
+    score += bonus;
+    crashes = 0;
+    const last = mi === MISSIONS.length - 1;
+    const isNew = shell.submit(score);
+    sync();
+    shell.overlay({
+      kicker: `Mission ${mi + 1} complete`,
+      title: last ? 'Lab complete!' : 'Orbit holding',
+      text: last ? 'Every mission done. Replay to push your score higher.' : 'Nicely flown. The next mission adds new forces to deal with.',
+      html: `<div class="ov-stats"><div><span>Mission bonus</span><b>+${GH.fmt(bonus)}</b></div><div><span>Score</span><b>${GH.fmt(score)}</b></div></div>${isNew ? '<p class="ov-new">New personal best!</p>' : ''}`,
+      buttons: last
+        ? [{ label: 'Play again', icon: 'restart', primary: true, onClick: newGame }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+        : [{ label: 'Next mission', icon: 'arrow-right', primary: true, onClick: () => startMission(mi + 1) }]
+    });
+  }
+
+  function makeSat(x, y, vx, vy) {
+    return { x, y, vx, vy, age: 0, trail: [], col: SAT_COLS[nextCol++ % SAT_COLS.length] };
+  }
+  function boom(x, y, col, n = 22) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, s = rand(30, 220);
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.4, 1), max: 1, col });
+    }
+  }
+
+  /* ---------- update ---------- */
+  function update(dt) {
+    t += dt;
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.life -= dt; }
+    parts = parts.filter((p) => p.life > 0);
+    if (state !== 'playing' && state !== 'ready') return;
+    const steps = (fast ? 3 : 1) * 6;
+    const h = dt / 6;
+    for (let k = 0; k < steps; k++) {
+      simT += h;
+      const bodies = bodiesAt(simT), debris = debrisAt(simT);
+      for (const s of sats) {
+        const [ax, ay] = accel(s.x, s.y, bodies);
+        s.vx += ax * h; s.vy += ay * h;
+        s.x += s.vx * h; s.y += s.vy * h;
+        s.age += h;
+        const hz = hazard(s.x, s.y, bodies, debris);
+        if (hz) {
+          s.dead = hz;
+          if (state === 'playing') {
+            crashes++; score = Math.max(0, score - 50);
+            shell.toast(hz === 'escape' ? 'Satellite escaped' : hz === 'debris' ? 'Hit by debris' : hz === 'moon' ? 'Crashed into the moon' : 'Burned up in the atmosphere', 1200);
+            sfx(hz === 'escape' ? 'whoosh' : 'explode');
+          }
+          if (hz !== 'escape') boom(s.x, s.y, s.col);
+        }
+      }
+      for (let i = 0; i < sats.length; i++) for (let j = i + 1; j < sats.length; j++) {
+        const a = sats[i], b = sats[j];
+        if (!a.dead && !b.dead && Math.hypot(a.x - b.x, a.y - b.y) < 9) {
+          a.dead = b.dead = 'collision'; boom((a.x + b.x) / 2, (a.y + b.y) / 2, '#fff', 30);
+          crashes += 2; score = Math.max(0, score - 100); sfx('explode'); shell.toast('Satellites collided', 1200);
+        }
+      }
+      sats = sats.filter((s) => !s.dead);
+    }
+    for (const s of sats) { s.trail.push(s.x, s.y); if (s.trail.length > 240) s.trail.splice(0, 2); }
+    if (state !== 'playing') return;
+    const stable = sats.filter((s) => s.age > 2).length;
+    if (stable >= M.need) {
+      hold += dt * (fast ? 3 : 1);
+      score += stable * 6 * dt * (fast ? 3 : 1) * (1 + mi * 0.25);
+      if (hold >= M.hold) return complete();
+    }
+    sync();
+  }
+
+  /* ---------- prediction ---------- */
+  function predict(x, y, vx, vy) {
+    const pts = [x, y];
+    let fate = null;
+    const h = 1 / 60;
+    let tt = simT;
+    for (let k = 0; k < PREDICT * 60; k++) {
+      tt += h;
+      const bodies = bodiesAt(tt);
+      // 3 sub-steps for accuracy
+      for (let s = 0; s < 3; s++) {
+        const [ax, ay] = accel(x, y, bodies);
+        vx += ax * h / 3; vy += ay * h / 3; x += vx * h / 3; y += vy * h / 3;
+      }
+      if (k % 2 === 0) pts.push(x, y);
+      fate = hazard(x, y, bodies, debrisAt(tt));
+      if (fate) { pts.push(x, y); break; }
+    }
+    return { pts, fate };
+  }
+
+  /* ---------- render ---------- */
+  function drawPlanet(b) {
+    const binary = !!M.binary;
+    const base = binary ? (b.i ? '#ff8f6b' : '#4f8cff') : '#4f8cff';
+    // atmosphere glow
+    const gl = ctx.createRadialGradient(b.x, b.y, b.r * 0.8, b.x, b.y, b.r * 1.9);
+    gl.addColorStop(0, binary && b.i ? 'rgba(255,143,107,.35)' : 'rgba(110,170,255,.35)'); gl.addColorStop(1, 'rgba(110,170,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.9, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(b.x - b.r * 0.4, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, binary && b.i ? '#ffd0b8' : '#b9dcff'); g.addColorStop(0.45, base); g.addColorStop(1, binary && b.i ? '#5a1f10' : '#0d1d4f');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+    // continents / bands
+    ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.clip();
+    ctx.fillStyle = binary && b.i ? 'rgba(255,220,180,.18)' : 'rgba(111,240,196,.35)';
+    const rot = t * 0.15;
+    for (let i = 0; i < 4; i++) {
+      const a = rot + i * 1.7;
+      ctx.beginPath(); ctx.ellipse(b.x + Math.cos(a) * b.r * 0.5, b.y + Math.sin(i * 2.1) * b.r * 0.5, b.r * 0.32, b.r * 0.18, a, 0, 7); ctx.fill();
+    }
+    // night side
+    const ng = ctx.createLinearGradient(b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r);
+    ng.addColorStop(0.45, 'rgba(0,0,10,0)'); ng.addColorStop(1, 'rgba(0,0,10,.65)');
+    ctx.fillStyle = ng; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+    ctx.restore();
+  }
+  function drawMoon(b) {
+    const g = ctx.createRadialGradient(b.x - b.r * 0.4, b.y - b.r * 0.4, 1, b.x, b.y, b.r);
+    g.addColorStop(0, '#f0ece4'); g.addColorStop(1, '#6b6872');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(60,56,70,.45)';
+    ctx.beginPath(); ctx.arc(b.x + b.r * 0.3, b.y - b.r * 0.1, b.r * 0.25, 0, 7); ctx.arc(b.x - b.r * 0.35, b.y + b.r * 0.35, b.r * 0.18, 0, 7); ctx.fill();
+  }
+  function drawSat(s) {
+    const a = Math.atan2(s.vy, s.vx);
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);
+    ctx.fillStyle = '#2b3566'; ctx.fillRect(-2, -10, 4, 20);
+    ctx.fillStyle = '#7da2ff'; ctx.fillRect(-4, -11, 8, 6); ctx.fillRect(-4, 5, 8, 6);
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill();
+    ctx.restore();
+    if (s.age < 2) { ctx.strokeStyle = s.col; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(s.x, s.y, 9 + (2 - s.age) * 4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+
+  function render() {
+    ctx.drawImage(bg, 0, 0);
+    const bodies = bodiesAt(simT), debris = debrisAt(simT);
+    // guide rings
+    ctx.strokeStyle = 'rgba(157,140,255,.08)'; ctx.lineWidth = 1;
+    for (const r of [120, 180, 240, 300]) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); }
+    // moon orbits
+    ctx.setLineDash([3, 6]); ctx.strokeStyle = 'rgba(240,236,228,.12)';
+    M.moons.forEach((m) => { ctx.beginPath(); ctx.arc(CX, CY, m.R, 0, 7); ctx.stroke(); });
+    if (M.debris) { ctx.strokeStyle = 'rgba(255,120,90,.12)'; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(CX, CY, 198, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+    ctx.setLineDash([]);
+    // trails
+    for (const s of sats) {
+      const tr = s.trail;
+      for (let i = 2; i < tr.length; i += 2) {
+        ctx.strokeStyle = s.col; ctx.globalAlpha = (i / tr.length) * 0.55;
+        ctx.beginPath(); ctx.moveTo(tr[i - 2], tr[i - 1]); ctx.lineTo(tr[i], tr[i + 1]); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    for (const b of bodies) (b.kind === 'planet' ? drawPlanet : drawMoon)(b);
+    ctx.fillStyle = '#8a7a6e';
+    for (const d of debris) {
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(t + d.i);
+      ctx.beginPath(); ctx.moveTo(d.r, 0); ctx.lineTo(d.r * 0.3, d.r * 0.9); ctx.lineTo(-d.r * 0.8, d.r * 0.5); ctx.lineTo(-d.r, -d.r * 0.4); ctx.lineTo(0, -d.r); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    sats.forEach(drawSat);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+    ctx.restore(); ctx.globalAlpha = 1;
+
+    // aiming
+    if (aim && aim.cur) {
+      const vx = aim.vx, vy = aim.vy;
+      const pr = predict(aim.x, aim.y, vx, vy);
+      const bad = pr.fate;
+      ctx.strokeStyle = bad ? 'rgba(255,90,110,.9)' : 'rgba(111,240,196,.9)';
+      ctx.setLineDash([5, 6]); ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < pr.pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](pr.pts[i], pr.pts[i + 1]);
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+      if (bad && bad !== 'escape') {
+        const ex = pr.pts[pr.pts.length - 2], ey = pr.pts[pr.pts.length - 1];
+        ctx.strokeStyle = '#ff5a6e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ex - 7, ey - 7); ctx.lineTo(ex + 7, ey + 7); ctx.moveTo(ex + 7, ey - 7); ctx.lineTo(ex - 7, ey + 7); ctx.stroke(); ctx.lineWidth = 1;
+      }
+      // launch vector
+      ctx.strokeStyle = '#ffb86b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(aim.x, aim.y); ctx.lineTo(aim.x + vx * 0.25, aim.y + vy * 0.25); ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = '#ffb86b'; ctx.beginPath(); ctx.arc(aim.x, aim.y, 5, 0, 7); ctx.fill();
+      const sp = Math.hypot(vx, vy);
+      ctx.font = '600 13px Sora, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`${Math.round(sp * 0.05 * 10) / 10} km/s · ${bad ? (bad === 'escape' ? 'escape' : 'impact') : 'stable'}`, aim.x + 12, aim.y - 12);
+    }
+    hud();
+  }
+  function hud() {
+    if (state === 'ready' || !M) return;
+    ctx.fillStyle = 'rgba(13,17,32,.8)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(16, 16, 300, 62, 12) : ctx.rect(16, 16, 300, 62); ctx.fill();
+    ctx.fillStyle = '#eef1ff'; ctx.font = '700 15px Sora, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`${mi + 1}. ${M.name}`, 30, 40);
+    ctx.fillStyle = '#8b93b8'; ctx.font = '500 12px Sora, sans-serif';
+    const stable = sats.filter((s) => s.age > 2).length;
+    ctx.fillText(`${stable}/${M.need} in orbit · hold ${Math.min(M.hold, hold).toFixed(1)}/${M.hold}s${fast ? ' · ×3' : ''}`, 30, 58);
+    ctx.fillStyle = '#1c2340'; ctx.fillRect(30, 65, 272, 5);
+    ctx.fillStyle = stable >= M.need ? '#6ff0c4' : '#ffb86b'; ctx.fillRect(30, 65, 272 * Math.min(1, hold / M.hold), 5);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#8b93b8';
+    ctx.fillText(`${sats.length}/${MAX_SATS} satellites · Space = time ×3 · X = clear`, W - 20, H - 18);
+  }
+
+  /* ---------- pointer ---------- */
+  cv.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing' || shell.paused) return;
+    const p = shell.toCanvas(e);
+    if (bodiesAt(simT).some((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 12)) { shell.toast('Too close to a body', 900); return; }
+    if (sats.length >= MAX_SATS) { shell.toast('Satellite limit reached — press X to clear', 1400); return; }
+    aim = { x: p.x, y: p.y, vx: 0, vy: 0, cur: p };
+    cv.setPointerCapture?.(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!aim) return;
+    const p = shell.toCanvas(e);
+    let vx = (p.x - aim.x) * 1.6, vy = (p.y - aim.y) * 1.6;
+    const sp = Math.hypot(vx, vy);
+    if (sp > VMAX) { vx *= VMAX / sp; vy *= VMAX / sp; }
+    aim.vx = vx; aim.vy = vy; aim.cur = p;
+  });
+  const release = () => {
+    if (!aim) return;
+    if (Math.hypot(aim.vx, aim.vy) > 12 && state === 'playing') {
+      sats.push(makeSat(aim.x, aim.y, aim.vx, aim.vy));
+      sfx('jump');
+    }
+    aim = null;
+  };
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', () => (aim = null));
+
+  intro();
+  shell.loop(update, render);
+  const survives = (r, ang, secs, dir = 1) => {
+    const mu = M.planets.reduce((a, p) => a + p.mu, 0);
+    let x = CX + Math.cos(ang) * r, y = CY + Math.sin(ang) * r;
+    const v = Math.sqrt(mu / r);
+    let vx = -Math.sin(ang) * v * dir, vy = Math.cos(ang) * v * dir;
+    const h = 1 / 360; let tt = 0;
+    for (let k = 0; k < secs * 360; k++) {
+      tt += h; const bodies = bodiesAt(tt);
+      const [ax, ay] = accel(x, y, bodies); vx += ax * h; vy += ay * h; x += vx * h; y += vy * h;
+      if (hazard(x, y, bodies, debrisAt(tt))) return tt;
+    }
+    return secs;
+  };
+  window.__game = { survives,
+    get state() { return state; }, get score() { return score; }, get sats() { return sats; }, get mission() { return mi; }, get hold() { return hold; },
+    launch: (x, y, vx, vy) => { sats.push(makeSat(x, y, vx, vy)); }, newGame, startMission, begin: () => { state = 'playing'; shell.hideOverlay(); }
+  };
+})();
+
+</script>
+</body>
+</html>

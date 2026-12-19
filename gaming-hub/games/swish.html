@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swish — Gaming Hub</title>
+<meta name="description" content="Swish: a 60-second basketball shoot-out with real ball physics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317110c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ff7b1c'/%3E%3Cpath d='M6 16h20M16 6v20M9 9c4 4 4 10 0 14M23 9c-4 4-4 10 0 14' stroke='%233a1a05' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+
+</head>
+<body data-skin="swish" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Swish game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const W = 960, H = 600, FLOOR = 540, G = 1500, BR = 15;
+  const RIM_Y = 250, RIM_F = { x: 772, y: RIM_Y }, RIM_B = { x: 838, y: RIM_Y }, RIM_R = 4;
+  const BOARD = { x: 846, y: 140, w: 12, h: 150 };
+  const ARC_X = 470, ROUND = 60, VMAX = 1180;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sfx = (n) => GH.sfx.play(n);
+
+  let dry = false, acc = 0;
+  const STEP = 1 / 360;
+  let state = 'ready', ball, spot, aim, kAng, kPow, clock, score, made, shots, swishRun, streak, t, net, popups, parts, nextT, ended;
+  const shell = new GameShell({
+    id: 'swish',
+    stats: [{ id: 'clock', label: 'Time', value: '60.0' }, { id: 'made', label: 'Made', value: '0 / 0' }],
+    canPause: () => state === 'playing',
+    onRestart: () => start(),
+    onKey: (code) => { if (code === 'Space' && state === 'playing' && ball.held) shootKeyboard(); }
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+  const keys = (...c) => c.some((x) => shell.keys.has(x));
+
+  /* ---------- art ---------- */
+  const bg = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const wall = g.createLinearGradient(0, 0, 0, FLOOR);
+    wall.addColorStop(0, '#120c09'); wall.addColorStop(1, '#2a1d14');
+    g.fillStyle = wall; g.fillRect(0, 0, W, FLOOR);
+    // crowd bokeh
+    for (let i = 0; i < 140; i++) {
+      const y = rand(20, 300), r = rand(3, 9);
+      g.fillStyle = `hsla(${rand(10, 45)},70%,${rand(35, 70)}%,${rand(0.05, 0.22)})`;
+      g.beginPath(); g.arc(rand(0, W), y, r, 0, 7); g.fill();
+    }
+    // stadium lights
+    for (const x of [140, 420, 700]) {
+      const lg = g.createRadialGradient(x, 0, 0, x, 0, 260);
+      lg.addColorStop(0, 'rgba(255,230,190,.18)'); lg.addColorStop(1, 'rgba(255,230,190,0)');
+      g.fillStyle = lg; g.fillRect(x - 260, 0, 520, 300);
+    }
+    // ad board
+    g.fillStyle = '#1b130d'; g.fillRect(0, FLOOR - 70, W, 70);
+    g.fillStyle = '#ff7b1c'; g.fillRect(0, FLOOR - 70, W, 3);
+    g.font = '700 30px "Bebas Neue", Impact, sans-serif'; g.fillStyle = 'rgba(255,123,28,.16)';
+    for (let x = 30; x < W; x += 240) g.fillText('SWISH  ARENA', x, FLOOR - 26);
+    // floor
+    const fl = g.createLinearGradient(0, FLOOR, 0, H);
+    fl.addColorStop(0, '#c98a4f'); fl.addColorStop(1, '#8a5530');
+    g.fillStyle = fl; g.fillRect(0, FLOOR, W, H - FLOOR);
+    g.strokeStyle = 'rgba(80,40,15,.35)'; g.lineWidth = 1;
+    for (let y = FLOOR + 10; y < H; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let i = 0; i < 40; i++) { const y = FLOOR + 10 + Math.floor(rand(0, 5)) * 12; const x = rand(0, W); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 12); g.stroke(); }
+    g.fillStyle = 'rgba(255,240,220,.08)'; g.fillRect(0, FLOOR, W, 6);
+    // court lines
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(ARC_X - 2, FLOOR + 2, 4, H - FLOOR);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(650, FLOOR + 2, 3, H - FLOOR);
+    g.font = '600 13px Barlow, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'; g.textAlign = 'center';
+    g.textAlign = 'right'; g.fillText('3-POINT LINE', ARC_X - 10, H - 12);
+    // pole
+    g.fillStyle = '#2c2f36'; g.fillRect(890, 160, 16, FLOOR - 160);
+    g.fillRect(852, 200, 50, 10);
+    g.fillStyle = '#1e2026'; g.fillRect(870, FLOOR - 20, 60, 20);
+    return c;
+  })();
+
+  /* ---------- flow ---------- */
+  const SPOTS = [170, 240, 320, 400, 520, 590, 640];
+  function newBall() {
+    spot = SPOTS[(Math.random() * SPOTS.length) | 0];
+    ball = { x: spot, y: FLOOR - 120, vx: 0, vy: 0, rot: 0, held: true, touched: false, scored: false, t: 0 };
+    kAng = 58; kPow = 820;
+  }
+  function start() {
+    score = 0; made = 0; shots = 0; swishRun = 0; streak = 0; clock = ROUND; t = 0; popups = []; parts = []; net = 0; nextT = 0; ended = false;
+    newBall();
+    state = 'playing';
+    shell.hideOverlay(); sync(); shell.focusStage();
+  }
+  function intro() {
+    score = 0; made = 0; shots = 0; clock = ROUND; t = 0; popups = []; parts = []; net = 0; nextT = 0;
+    newBall();
+    state = 'ready';
+    shell.overlay({
+      kicker: 'Sports',
+      title: 'Swish',
+      text: 'Sixty seconds on the clock. Drag back from the ball to aim, release to shoot. Every basket buys two more seconds.',
+      html: `<div class="ov-stats"><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div><div><span>Clock</span><b>60s</b></div></div>`,
+      buttons: [{ label: 'Tip off', icon: 'play', primary: true, onClick: start }]
+    });
+  }
+  function sync() {
+    shell.setScore(score);
+    shell.setStat('clock', Math.max(0, clock).toFixed(1));
+    shell.setStat('made', `${made} / ${shots}`);
+  }
+  function endGame() {
+    state = 'over'; sfx('win');
+    const isNew = shell.submit(score);
+    shell.overlay({
+      kicker: 'Final buzzer',
+      title: `${score} points`,
+      html: `<div class="ov-stats"><div><span>Made</span><b>${made}/${shots}</b></div><div><span>Accuracy</span><b>${shots ? Math.round((made / shots) * 100) : 0}%</b></div><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div></div>${isNew ? '<p class="ov-new">New personal best!</p>' : ''}`,
+      buttons: [{ label: 'Play again', icon: 'restart', primary: true, onClick: start }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+    });
+  }
+
+  function shoot(vx, vy) {
+    ball.vx = vx; ball.vy = vy; ball.held = false; ball.from = ball.x; acc = 0;
+    shots++; sfx('whoosh'); sync();
+  }
+  function shootKeyboard() {
+    const a = (kAng * Math.PI) / 180;
+    shoot(Math.cos(a) * kPow, -Math.sin(a) * kPow);
+  }
+  function scored() {
+    ball.scored = true;
+    const three = ball.from < ARC_X;
+    let pts = three ? 3 : 2;
+    const swish = !ball.touched;
+    if (swish) { swishRun++; pts += 1; } else swishRun = 0;
+    if (swishRun >= 3) pts *= 2;
+    streak++;
+    score += pts; made++; clock += 2; net = 1;
+    popups.push({ x: 740, y: RIM_Y - 50, text: `+${pts}${swish ? ' SWISH' : ''}${swishRun >= 3 ? ' ×2' : ''}`, life: 1.2, col: swish ? '#ffd23f' : '#fff3e6' });
+    for (let i = 0; i < 16; i++) parts.push({ x: 805, y: RIM_Y + 10, vx: rand(-160, 160), vy: rand(-260, -40), life: 0.8, col: ['#ff7b1c', '#ffd23f', '#fff'][i % 3] });
+    sfx(swish ? 'power' : 'coin'); sync();
+  }
+
+  /* ---------- physics ---------- */
+  function collideCircle(cx, cy, r, rest) {
+    const dx = ball.x - cx, dy = ball.y - cy, d = Math.hypot(dx, dy), min = BR + r;
+    if (d < min && d > 0) {
+      const nx = dx / d, ny = dy / d;
+      ball.x = cx + nx * min; ball.y = cy + ny * min;
+      const vn = ball.vx * nx + ball.vy * ny;
+      if (vn < 0) { ball.vx -= (1 + rest) * vn * nx; ball.vy -= (1 + rest) * vn * ny; ball.touched = true; if (Math.abs(vn) > 120) sfx('metal'); }
+    }
+  }
+  function physics(dt) {
+    const py = ball.y;
+    ball.vy += G * dt;
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    ball.rot += (ball.vx / BR) * dt;
+    // backboard (box)
+    const bx = clamp(ball.x, BOARD.x, BOARD.x + BOARD.w), by = clamp(ball.y, BOARD.y, BOARD.y + BOARD.h);
+    const dx = ball.x - bx, dy = ball.y - by;
+    if (dx * dx + dy * dy < BR * BR) {
+      if (Math.abs(dx) > Math.abs(dy)) { ball.x = bx + Math.sign(dx || -1) * BR; ball.vx = -ball.vx * 0.62; }
+      else { ball.y = by + Math.sign(dy || -1) * BR; ball.vy = -ball.vy * 0.5; }
+      ball.touched = true; sfx('bounce');
+    }
+    collideCircle(RIM_F.x, RIM_F.y, RIM_R, 0.55);
+    collideCircle(RIM_B.x, RIM_B.y, RIM_R, 0.55);
+    // basket
+    if (!ball.scored && ball.vy > 0 && py < RIM_Y && ball.y >= RIM_Y && ball.x > RIM_F.x + 6 && ball.x < RIM_B.x - 6) { if (dry) ball.scored = true; else scored(); }
+    // floor
+    if (ball.y > FLOOR - BR) { ball.y = FLOOR - BR; if (Math.abs(ball.vy) > 140) sfx('bounce'); ball.vy = -ball.vy * 0.58; ball.vx *= 0.85; }
+  }
+
+  /* ---------- update ---------- */
+  function update(dt) {
+    t += dt;
+    if (net > 0) net -= dt * 1.5;
+    for (const p of popups) { p.y -= 40 * dt; p.life -= dt; }
+    popups = popups.filter((p) => p.life > 0);
+    for (const p of parts) { p.x += p.vx * dt; p.vy += 900 * dt; p.y += p.vy * dt; p.life -= dt; }
+    parts = parts.filter((p) => p.life > 0);
+    if (state !== 'playing') return;
+    if (!ended) clock -= dt;
+    if (clock <= 0 && !ended) { clock = 0; ended = true; if (ball.held) return endGame(); }
+    if (ball.held) {
+      if (keys('ArrowLeft', 'KeyA')) kAng = clamp(kAng + 50 * dt, 15, 85);
+      if (keys('ArrowRight', 'KeyD')) kAng = clamp(kAng - 50 * dt, 15, 85);
+      if (keys('ArrowUp', 'KeyW')) kPow = clamp(kPow + 500 * dt, 350, VMAX);
+      if (keys('ArrowDown', 'KeyS')) kPow = clamp(kPow - 500 * dt, 350, VMAX);
+    } else {
+      ball.t += dt;
+      acc += dt;
+      while (acc >= STEP) { physics(STEP); acc -= STEP; }
+      const settled = ball.y >= FLOOR - BR - 1 && Math.abs(ball.vy) < 60 && Math.abs(ball.vx) < 40;
+      const gone = ball.x < -60 || ball.x > W + 60;
+      if (!nextT && (ball.scored && ball.y > RIM_Y + 120 || settled || gone || ball.t > 5)) {
+        if (!ball.scored) { swishRun = 0; streak = 0; sfx('blip'); }
+        nextT = ball.scored ? 0.35 : 0.5;
+      }
+      if (nextT) { nextT -= dt; if (nextT <= 0) { nextT = 0; if (ended) return endGame(); newBall(); } }
+    }
+    sync();
+  }
+
+  /* ---------- render ---------- */
+  function drawBall(x, y, rot, alpha = 1) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+    const g = ctx.createRadialGradient(-5, -6, 2, 0, 0, BR);
+    g.addColorStop(0, '#ffb070'); g.addColorStop(1, '#d9560a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.fill();
+    ctx.rotate(rot);
+    ctx.strokeStyle = '#3a1a05'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-BR, 0); ctx.lineTo(BR, 0); ctx.moveTo(0, -BR); ctx.lineTo(0, BR); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-BR * 1.05, 0, BR * 0.75, -1, 1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(BR * 1.05, 0, BR * 0.75, Math.PI - 1, Math.PI + 1); ctx.stroke();
+    ctx.restore();
+  }
+  function launchVec() {
+    if (aim && aim.cur) {
+      let vx = (aim.x - aim.cur.x) * 4.4, vy = (aim.y - aim.cur.y) * 4.4;
+      const sp = Math.hypot(vx, vy); if (sp > VMAX) { vx *= VMAX / sp; vy *= VMAX / sp; }
+      return [vx, vy];
+    }
+    const a = (kAng * Math.PI) / 180;
+    return [Math.cos(a) * kPow, -Math.sin(a) * kPow];
+  }
+  function render() {
+    ctx.drawImage(bg, 0, 0);
+    // scoreboard
+    ctx.fillStyle = '#0b0806'; ctx.fillRect(330, 40, 300, 92);
+    ctx.strokeStyle = '#3a2c1f'; ctx.lineWidth = 3; ctx.strokeRect(330, 40, 300, 92);
+    ctx.textAlign = 'center'; ctx.font = '400 54px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = clock < 10 ? '#ff4d3d' : '#ff7b1c'; ctx.fillText(Math.max(0, clock).toFixed(1), 420, 106);
+    ctx.fillStyle = '#ffd23f'; ctx.fillText(String(score).padStart(3, '0'), 560, 106);
+    ctx.font = '600 11px Barlow, sans-serif'; ctx.fillStyle = '#b9a48f'; ctx.fillText('CLOCK', 420, 56); ctx.fillText('POINTS', 560, 56);
+    // shooting spot
+    if (ball && ball.held) {
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(spot, FLOOR + 14, 34, 8, 0, 0, 7); ctx.fill();
+      ctx.font = '700 13px Barlow, sans-serif'; ctx.fillStyle = spot < ARC_X ? '#ffd23f' : '#fff3e6';
+      ctx.fillText(spot < ARC_X ? '3 POINTS' : '2 POINTS', spot, FLOOR + 40 > H - 4 ? H - 6 : FLOOR + 40);
+    }
+    // backboard
+    ctx.fillStyle = 'rgba(220,235,255,.18)'; ctx.fillRect(BOARD.x, BOARD.y, BOARD.w, BOARD.h);
+    ctx.strokeStyle = '#e8eef7'; ctx.lineWidth = 3; ctx.strokeRect(BOARD.x, BOARD.y, BOARD.w, BOARD.h);
+    ctx.strokeStyle = '#ff7b1c'; ctx.lineWidth = 2; ctx.strokeRect(BOARD.x + 2, RIM_Y - 46, BOARD.w - 4, 40);
+    // ball shadow
+    if (ball) { const s = clamp(1 - (FLOOR - ball.y) / 500, 0.2, 1); ctx.fillStyle = `rgba(0,0,0,${0.35 * s})`; ctx.beginPath(); ctx.ellipse(ball.x, FLOOR + 4, BR * 1.2 * s, 5 * s, 0, 0, 7); ctx.fill(); }
+    // ball behind the front of the net
+    if (ball) drawBall(ball.x, ball.y, ball.rot);
+    // rim + net (net drawn over the ball)
+    ctx.strokeStyle = '#ff5a14'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(RIM_F.x, RIM_Y); ctx.lineTo(RIM_B.x + 8, RIM_Y); ctx.stroke(); ctx.lineCap = 'butt';
+    const sway = Math.sin(t * 20) * net * 6;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
+    const nb = RIM_Y + 46 + net * 10;
+    for (let i = 0; i <= 6; i++) {
+      const x0 = RIM_F.x + (i / 6) * (RIM_B.x - RIM_F.x), x1 = RIM_F.x + 12 + (i / 6) * (RIM_B.x - RIM_F.x - 24) + sway;
+      ctx.beginPath(); ctx.moveTo(x0, RIM_Y + 2); ctx.lineTo(x1, nb); ctx.stroke();
+    }
+    for (let k = 1; k <= 3; k++) {
+      const y = RIM_Y + 2 + (k / 3) * (nb - RIM_Y - 2), inset = (k / 3) * 12;
+      ctx.beginPath(); ctx.moveTo(RIM_F.x + inset + sway * (k / 3), y); ctx.lineTo(RIM_B.x - inset + sway * (k / 3), y); ctx.stroke();
+    }
+    // aim preview
+    if (state === 'playing' && ball.held) {
+      const [vx, vy] = launchVec();
+      let x = ball.x, y = ball.y, px = vx, py = vy;
+      ctx.fillStyle = 'rgba(255,243,230,.85)';
+      for (let i = 0; i < 16; i++) {
+        for (let k = 0; k < 3; k++) { py += G * 0.012; x += px * 0.012; y += py * 0.012; }
+        ctx.globalAlpha = 1 - i / 16;
+        ctx.beginPath(); ctx.arc(x, y, 3.2 - i * 0.12, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const pw = Math.hypot(vx, vy) / VMAX;
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(ball.x - 30, ball.y + 26, 60, 7);
+      ctx.fillStyle = pw > 0.85 ? '#ff4d3d' : '#ff7b1c'; ctx.fillRect(ball.x - 30, ball.y + 26, 60 * pw, 7);
+      if (aim && aim.cur) { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(aim.cur.x, aim.cur.y); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    ctx.globalAlpha = 1;
+    ctx.font = '400 30px "Bebas Neue", Impact, sans-serif'; ctx.textAlign = 'center';
+    for (const p of popups) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); }
+    ctx.globalAlpha = 1;
+    if (swishRun >= 2 && state === 'playing') { ctx.font = '400 22px "Bebas Neue", Impact, sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.textAlign = 'left'; ctx.fillText(`SWISH STREAK ${swishRun}${swishRun >= 3 ? '  ×2 ON' : ''}`, 24, 40); }
+  }
+
+  /* ---------- pointer ---------- */
+  cv.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing' || !ball.held || shell.paused) return;
+    const p = shell.toCanvas(e);
+    aim = { x: ball.x, y: ball.y, cur: p };
+    cv.setPointerCapture?.(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => { if (aim) aim.cur = shell.toCanvas(e); });
+  cv.addEventListener('pointerup', () => {
+    if (!aim) return;
+    const [vx, vy] = launchVec();
+    aim = null;
+    if (Math.hypot(vx, vy) > 160 && ball.held && state === 'playing') shoot(vx, vy);
+  });
+
+  intro();
+  shell.loop(update, render);
+  const simulate = (x, vx, vy) => {
+    const save = ball; dry = true;
+    ball = { x, y: FLOOR - 120, vx, vy, rot: 0, held: false, touched: false, scored: false, t: 0 };
+    for (let i = 0; i < 6 * 60 * 4 && !ball.scored; i++) physics(1 / 360);
+    const r = { scored: ball.scored, swish: ball.scored && !ball.touched };
+    ball = save; dry = false; return r;
+  };
+  window.__game = { simulate, get state() { return state; }, get score() { return score; }, get ball() { return ball; }, get made() { return made; }, get clock() { return clock; }, set clock(v) { clock = v; }, shoot, start };
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starbreak — Gaming Hub</title>
+<meta name="description" content="Starbreak: a vector-style space shooter. Break asteroids, dodge saucers and survive the sectors.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23000'/%3E%3Cpath d='M16 5 24 26 16 21 8 26Z' fill='none' stroke='%23ffd23f' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+
+</head>
+<body data-skin="star" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Starbreak game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const W = 960, H = 640;
+  const SIZES = { 3: { r: 46, sp: [35, 75], pts: 20 }, 2: { r: 26, sp: [65, 115], pts: 50 }, 1: { r: 14, sp: [105, 165], pts: 100 } };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const wrap = (o, m = 0) => { if (o.x < -m) o.x += W + m * 2; if (o.x > W + m) o.x -= W + m * 2; if (o.y < -m) o.y += H + m * 2; if (o.y > H + m) o.y -= H + m * 2; };
+  const sfx = (n) => GH.sfx.play(n);
+
+  let state = 'ready', ship, rocks, bullets, ebullets, saucer, parts, score, lives, level, fireCd, hyperCd, respawnT, saucerT, nextLife, t, shake, levelT;
+  const shell = new GameShell({
+    id: 'starbreak',
+    stats: [{ id: 'level', label: 'Sector', value: '1' }, { id: 'ships', label: 'Ships', value: '3' }],
+    canPause: () => state === 'playing',
+    onRestart: () => start(),
+    onKey: (code) => { if ((code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyH') && state === 'playing') hyper(); },
+    touch: [
+      { code: 'ArrowLeft', icon: 'chevron-left', pos: 'left' },
+      { code: 'ArrowRight', icon: 'chevron-right', pos: 'left2' },
+      { code: 'ArrowUp', icon: 'chevron-up', pos: 'right2', label: 'Thrust' },
+      { code: 'Space', icon: 'action', pos: 'right', label: 'Fire' }
+    ]
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+  const keys = (...c) => c.some((x) => shell.keys.has(x));
+
+  const stars = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: Math.random() * H, a: rand(0.1, 0.6), s: Math.random() < 0.1 ? 2 : 1 }));
+
+  /* ---------- entities ---------- */
+  function makeRock(size, x, y) {
+    const S = SIZES[size];
+    const a = Math.random() * Math.PI * 2, sp = rand(...S.sp) * (1 + level * 0.04);
+    const n = 9 + ((Math.random() * 4) | 0);
+    const shape = Array.from({ length: n }, (_, i) => { const ang = (i / n) * Math.PI * 2; const r = S.r * rand(0.72, 1.08); return [Math.cos(ang) * r, Math.sin(ang) * r]; });
+    return { size, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: S.r, rot: 0, vr: rand(-1.2, 1.2), shape };
+  }
+  function spawnLevel() {
+    rocks = [];
+    const n = Math.min(3 + level, 11);
+    for (let i = 0; i < n; i++) {
+      let x, y;
+      do { x = Math.random() * W; y = Math.random() * H; } while (Math.hypot(x - W / 2, y - H / 2) < 220);
+      rocks.push(makeRock(3, x, y));
+    }
+    saucerT = rand(14, 22);
+    levelT = 0;
+  }
+  function newShip() { ship = { x: W / 2, y: H / 2, vx: 0, vy: 0, ang: -Math.PI / 2, inv: 2.2, thrust: false, dead: false }; }
+
+  /* ---------- flow ---------- */
+  function start() {
+    score = 0; lives = 3; level = 1; nextLife = 10000; t = 0; shake = 0;
+    bullets = []; ebullets = []; parts = []; saucer = null; fireCd = 0; hyperCd = 0; respawnT = 0;
+    newShip(); spawnLevel();
+    state = 'playing';
+    shell.hideOverlay(); shell.toast('Sector 1', 1200); sync(); shell.focusStage();
+  }
+  function intro() {
+    score = 0; lives = 3; level = 1; t = 0; shake = 0; bullets = []; ebullets = []; parts = []; saucer = null; respawnT = 0;
+    newShip(); ship.dead = true; spawnLevel();
+    state = 'ready';
+    shell.overlay({
+      kicker: 'Action · Arcade',
+      title: 'Starbreak',
+      text: 'Break every rock in the sector to warp to the next. Rocks split when hit — and the small ones are fast.',
+      html: `<div class="ov-stats"><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div><div><span>Ships</span><b>3</b></div></div>`,
+      buttons: [{ label: 'Launch', icon: 'play', primary: true, onClick: start }]
+    });
+  }
+  function sync() {
+    shell.setScore(score);
+    shell.setStat('level', String(level));
+    shell.setStat('ships', String(lives));
+  }
+  function addScore(n) {
+    score += n;
+    if (score >= nextLife) { lives++; nextLife += 10000; sfx('power'); shell.toast('Extra ship!', 1200); }
+    sync();
+  }
+  function gameOver() {
+    state = 'over'; sfx('lose');
+    const isNew = shell.submit(score);
+    shell.overlay({
+      kicker: 'Signal lost',
+      title: 'Game over',
+      html: `<div class="ov-stats"><div><span>Score</span><b>${GH.fmt(score)}</b></div><div><span>Sector</span><b>${level}</b></div></div>${isNew ? '<p class="ov-new">New personal best!</p>' : `<p class="ov-text" style="margin:10px 0 0">Best: ${GH.fmt(shell.best)}</p>`}`,
+      buttons: [{ label: 'Fly again', icon: 'restart', primary: true, onClick: start }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+    });
+  }
+
+  function hyper() {
+    if (ship.dead || hyperCd > 0) return;
+    debris(ship.x, ship.y, '#ffd23f', 10);
+    ship.x = rand(60, W - 60); ship.y = rand(60, H - 60); ship.vx = ship.vy = 0; ship.inv = 0.8;
+    hyperCd = 3; sfx('whoosh');
+  }
+  function debris(x, y, col, n = 14, sp = 180) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = rand(30, sp);
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.4, 1.1), max: 1.1, len: rand(2, 8), ang: Math.random() * 6, vr: rand(-8, 8), col });
+    }
+  }
+  function killShip() {
+    if (ship.dead) return;
+    ship.dead = true; lives--; shake = 0.4;
+    debris(ship.x, ship.y, '#ffd23f', 26, 240);
+    sfx('explode'); sync();
+    if (lives <= 0) { setTimeout(gameOver, 1200); state = 'dying'; }
+    else respawnT = 2;
+  }
+  function breakRock(r, i) {
+    rocks.splice(i, 1);
+    addScore(SIZES[r.size].pts);
+    debris(r.x, r.y, '#cfe3ff', r.size * 6);
+    sfx(r.size === 3 ? 'explode' : 'hit');
+    if (r.size > 1) for (let k = 0; k < 2; k++) rocks.push(makeRock(r.size - 1, r.x, r.y));
+  }
+
+  /* ---------- update ---------- */
+  function update(dt) {
+    t += dt;
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.ang += p.vr * dt; p.life -= dt; }
+    parts = parts.filter((p) => p.life > 0);
+    if (shake > 0) shake -= dt;
+    for (const r of rocks) { r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt; wrap(r, r.r); }
+    if (state !== 'playing' && state !== 'dying') return;
+    levelT += dt;
+    if (hyperCd > 0) hyperCd -= dt;
+
+    // ship
+    if (!ship.dead) {
+      if (keys('ArrowLeft', 'KeyA')) ship.ang -= 4.4 * dt;
+      if (keys('ArrowRight', 'KeyD')) ship.ang += 4.4 * dt;
+      ship.thrust = keys('ArrowUp', 'KeyW');
+      if (ship.thrust) {
+        ship.vx += Math.cos(ship.ang) * 330 * dt; ship.vy += Math.sin(ship.ang) * 330 * dt;
+        if (Math.random() < 0.6) parts.push({ x: ship.x - Math.cos(ship.ang) * 14, y: ship.y - Math.sin(ship.ang) * 14, vx: -Math.cos(ship.ang + rand(-0.3, 0.3)) * 160 + ship.vx, vy: -Math.sin(ship.ang + rand(-0.3, 0.3)) * 160 + ship.vy, life: 0.25, max: 0.25, len: 3, ang: ship.ang, vr: 0, col: '#ff9f3d' });
+      }
+      const sp = Math.hypot(ship.vx, ship.vy);
+      if (sp > 520) { ship.vx *= 520 / sp; ship.vy *= 520 / sp; }
+      ship.vx *= Math.pow(0.55, dt); ship.vy *= Math.pow(0.55, dt);
+      ship.x += ship.vx * dt; ship.y += ship.vy * dt; wrap(ship);
+      if (ship.inv > 0) ship.inv -= dt;
+      fireCd -= dt;
+      if (keys('Space') && fireCd <= 0 && bullets.length < 6) {
+        fireCd = 0.17;
+        bullets.push({ x: ship.x + Math.cos(ship.ang) * 16, y: ship.y + Math.sin(ship.ang) * 16, vx: Math.cos(ship.ang) * 680 + ship.vx * 0.5, vy: Math.sin(ship.ang) * 680 + ship.vy * 0.5, life: 0.85 });
+        sfx('shoot');
+      }
+    } else if (state === 'playing' && respawnT > 0) {
+      respawnT -= dt;
+      if (respawnT <= 0) {
+        if (rocks.some((r) => Math.hypot(r.x - W / 2, r.y - H / 2) < r.r + 110)) respawnT = 0.2; else newShip();
+      }
+    }
+
+    // bullets
+    for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; wrap(b); }
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      let hit = false;
+      for (let j = rocks.length - 1; j >= 0; j--) if (Math.hypot(rocks[j].x - b.x, rocks[j].y - b.y) < rocks[j].r) { breakRock(rocks[j], j); hit = true; break; }
+      if (!hit && saucer && Math.abs(saucer.x - b.x) < saucer.w / 2 && Math.abs(saucer.y - b.y) < 12) {
+        addScore(saucer.small ? 1000 : 500); debris(saucer.x, saucer.y, '#ff6fa8', 30, 260); sfx('explode'); saucer = null; hit = true;
+      }
+      if (hit || b.life <= 0) bullets.splice(i, 1);
+    }
+
+    // saucer
+    saucerT -= dt;
+    if (!saucer && saucerT <= 0 && level >= 2) {
+      const left = Math.random() < 0.5, small = level >= 4 && Math.random() < 0.5;
+      saucer = { x: left ? -30 : W + 30, y: rand(80, H - 80), vx: (left ? 1 : -1) * (small ? 150 : 110), w: small ? 26 : 40, small, cd: 1.2, ph: Math.random() * 6 };
+      saucerT = rand(16, 26);
+    }
+    if (saucer) {
+      saucer.x += saucer.vx * dt; saucer.ph += dt; saucer.y += Math.sin(saucer.ph * 1.6) * 70 * dt;
+      saucer.cd -= dt;
+      if (saucer.cd <= 0 && !ship.dead) {
+        saucer.cd = saucer.small ? 0.9 : 1.4;
+        const err = saucer.small ? 0.12 : 0.5;
+        const a = Math.atan2(ship.y - saucer.y, ship.x - saucer.x) + rand(-err, err);
+        ebullets.push({ x: saucer.x, y: saucer.y, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, life: 1.6 });
+        sfx('blip');
+      }
+      if (saucer.x < -60 || saucer.x > W + 60) saucer = null;
+    }
+    for (const b of ebullets) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; wrap(b); }
+    ebullets = ebullets.filter((b) => b.life > 0);
+
+    // collisions with ship
+    if (!ship.dead && ship.inv <= 0) {
+      for (let j = rocks.length - 1; j >= 0; j--) if (Math.hypot(rocks[j].x - ship.x, rocks[j].y - ship.y) < rocks[j].r * 0.85 + 10) { breakRock(rocks[j], j); killShip(); break; }
+      if (!ship.dead && saucer && Math.hypot(saucer.x - ship.x, saucer.y - ship.y) < saucer.w / 2 + 10) { debris(saucer.x, saucer.y, '#ff6fa8', 20); saucer = null; killShip(); }
+      if (!ship.dead) for (const b of ebullets) if (Math.hypot(b.x - ship.x, b.y - ship.y) < 12) { b.life = 0; killShip(); break; }
+    }
+
+    // sector clear
+    if (!rocks.length && state === 'playing') {
+      level++; addScore(250 * (level - 1));
+      shell.toast(`Sector ${level}  ·  +${250 * (level - 1)}`, 1500); sfx('win');
+      spawnLevel(); ebullets = [];
+      if (!ship.dead) ship.inv = 1.5;
+    }
+  }
+
+  /* ---------- render ---------- */
+  function glowPath(draw, col, w = 1.8) {
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.18; ctx.lineWidth = w * 4; draw(); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = w; draw(); ctx.stroke();
+  }
+  function render() {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    if (shake > 0) ctx.translate(rand(-1, 1) * shake * 14, rand(-1, 1) * shake * 14);
+    for (const s of stars) { ctx.globalAlpha = s.a * (0.7 + Math.sin(t * 2 + s.x) * 0.3); ctx.fillStyle = '#e9f1ff'; ctx.fillRect(s.x, s.y, s.s, s.s); }
+    ctx.globalAlpha = 1;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const r of rocks) {
+      glowPath(() => {
+        ctx.beginPath();
+        r.shape.forEach(([x, y], i) => { const c = Math.cos(r.rot), s = Math.sin(r.rot); ctx[i ? 'lineTo' : 'moveTo'](r.x + x * c - y * s, r.y + x * s + y * c); });
+        ctx.closePath();
+      }, '#cfe3ff', r.size === 3 ? 2 : 1.6);
+    }
+    if (saucer) {
+      const s = saucer, w = s.w;
+      glowPath(() => {
+        ctx.beginPath();
+        ctx.moveTo(s.x - w / 2, s.y); ctx.lineTo(s.x + w / 2, s.y); ctx.lineTo(s.x + w / 4, s.y + w * 0.22); ctx.lineTo(s.x - w / 4, s.y + w * 0.22); ctx.closePath();
+        ctx.moveTo(s.x - w / 2, s.y); ctx.lineTo(s.x - w / 4, s.y - w * 0.2); ctx.lineTo(s.x + w / 4, s.y - w * 0.2); ctx.lineTo(s.x + w / 2, s.y);
+        ctx.moveTo(s.x - w / 8, s.y - w * 0.2); ctx.lineTo(s.x - w / 12, s.y - w * 0.38); ctx.lineTo(s.x + w / 12, s.y - w * 0.38); ctx.lineTo(s.x + w / 8, s.y - w * 0.2);
+      }, '#ff6fa8');
+    }
+    if (!ship.dead && state !== 'ready') {
+      const blink = ship.inv > 0 && Math.sin(t * 30) < 0;
+      if (!blink) {
+        const c = Math.cos(ship.ang), s = Math.sin(ship.ang);
+        const P = (x, y) => [ship.x + x * c - y * s, ship.y + x * s + y * c];
+        glowPath(() => {
+          ctx.beginPath();
+          const pts = [P(17, 0), P(-11, -10), P(-6, 0), P(-11, 10)];
+          pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.closePath();
+          if (ship.thrust && Math.sin(t * 50) > -0.3) { const a = P(-8, -5), b = P(-20 - Math.random() * 6, 0), d = P(-8, 5); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...d); }
+        }, '#ffd23f', 2);
+      }
+    }
+    ctx.fillStyle = '#ffd23f';
+    for (const b of bullets) { ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ff6fa8';
+    for (const b of ebullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, 7); ctx.fill(); }
+    for (const p of parts) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.strokeStyle = p.col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(p.x - Math.cos(p.ang) * p.len, p.y - Math.sin(p.ang) * p.len); ctx.lineTo(p.x + Math.cos(p.ang) * p.len, p.y + Math.sin(p.ang) * p.len); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    // HUD
+    if (state !== 'ready') {
+      ctx.font = '700 22px Oxanium, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#e9f1ff';
+      ctx.fillText(String(score).padStart(6, '0'), 20, 34);
+      for (let i = 0; i < lives; i++) {
+        const x = 30 + i * 22, y = 56;
+        ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y + 8); ctx.lineTo(x, y + 4); ctx.lineTo(x - 7, y + 8); ctx.closePath(); ctx.stroke();
+      }
+      ctx.textAlign = 'right'; ctx.fillStyle = '#7d8aa6'; ctx.font = '600 13px Oxanium, sans-serif';
+      ctx.fillText(`SECTOR ${level}  ·  HYPERSPACE ${hyperCd > 0 ? Math.ceil(hyperCd) + 's' : 'READY'}`, W - 20, 30);
+      if (ship.dead && state === 'playing' && respawnT > 0) { ctx.textAlign = 'center'; ctx.fillStyle = '#e9f1ff'; ctx.font = '600 16px Oxanium, sans-serif'; ctx.fillText('Respawning…', W / 2, H / 2 + 50); }
+    }
+  }
+
+  intro();
+  shell.loop(update, render);
+  window.__game = { get state() { return state; }, get score() { return score; }, get ship() { return ship; }, get rocks() { return rocks; }, get level() { return level; }, get lives() { return lives; }, start };
+})();
+
+</script>
+</body>
+</html>

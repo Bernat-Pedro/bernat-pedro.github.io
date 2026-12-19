@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mindshift — Gaming Hub</title>
+<meta name="description" content="Mindshift: an original sliding-grid puzzle. Shift rows and columns to match the target pattern.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f3f2fb'/%3E%3Crect x='5' y='5' width='10' height='10' rx='3' fill='%23ff6b5b'/%3E%3Crect x='17' y='5' width='10' height='10' rx='3' fill='%232ec4b6'/%3E%3Crect x='5' y='17' width='10' height='10' rx='3' fill='%23ffbe3d'/%3E%3Crect x='17' y='17' width='10' height='10' rx='3' fill='%235b5fef'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+<style>
+  .ms { container-type: inline-size; display: grid; gap: 18px; padding: clamp(14px, 3vw, 28px); min-height: 560px; }
+  .ms-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .ms-level small { display: block; color: var(--g-muted); font-size: .85rem; }
+  .ms-level b { font-size: 1.35rem; }
+  .ms-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ms-body { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: clamp(16px, 3vw, 36px); align-items: center; }
+  @container (max-width: 860px) { .ms-body { grid-template-columns: minmax(0, 1fr); } .board { --cell: min(68px, calc((100cqw - 130px) / (var(--n) + .6))) !important; } }
+
+  .board { --n: 3; --cell: min(76px, calc((100cqw - 400px) / (var(--n) + .8))); display: grid; grid-template-columns: 44px auto 44px; grid-template-rows: 44px auto 44px; gap: 6px; justify-content: center; align-items: center; user-select: none; }
+  .arr-row, .arr-col { display: grid; gap: 8px; }
+  .arr-col { grid-template-columns: repeat(var(--n), var(--cell)); }
+  .arr-row { grid-template-rows: repeat(var(--n), var(--cell)); }
+  .arr { display: grid; place-items: center; width: 100%; height: 100%; min-height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--g-muted); cursor: pointer; transition: background .15s, color .15s, transform .15s; }
+  .arr:hover { background: #e9e8fb; color: var(--g-accent); }
+  .arr:active { transform: scale(.92); }
+  .arr .ic { width: 22px; height: 22px; }
+  .arr.hint { background: var(--g-accent); color: #fff; animation: hintpulse .8s ease infinite alternate; }
+  @keyframes hintpulse { to { transform: scale(1.12); } }
+  .tiles { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); grid-auto-rows: var(--cell); gap: 8px; padding: 10px; border-radius: 22px; background: #ebe9f8; overflow: hidden; touch-action: none; }
+  .tile { position: relative; display: grid; place-items: center; border-radius: 14px; cursor: grab; box-shadow: inset 0 -4px 0 rgba(0,0,0,.12); }
+  .tile svg { width: 42%; height: 42%; }
+  .tile.cursor::after { content: ''; position: absolute; inset: -5px; border: 3px solid var(--g-ink); border-radius: 17px; }
+  .tile.slide { transition: transform .22s cubic-bezier(.2,.8,.3,1); }
+  .c0 { background: #ff6b5b; } .c1 { background: #2ec4b6; } .c2 { background: #ffbe3d; } .c3 { background: #5b5fef; }
+  .tile.ok { box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), 0 0 0 3px rgba(29,27,58,.0); }
+  .board.solved .tiles { animation: solved .6s ease; }
+  @keyframes solved { 40% { transform: scale(1.03); } }
+
+  .ms-side { display: grid; gap: 14px; justify-items: center; text-align: center; }
+  .ms-side h3 { margin: 0; font-size: .95rem; color: var(--g-muted); font-weight: 600; }
+  .target { display: grid; grid-template-columns: repeat(var(--n), 30px); grid-auto-rows: 30px; gap: 4px; padding: 10px; background: #ebe9f8; border-radius: 14px; }
+  .target div { border-radius: 7px; display: grid; place-items: center; }
+  .target svg { width: 45%; height: 45%; }
+  .match { font-size: .9rem; color: var(--g-muted); }
+  .match b { color: var(--g-ink); }
+  .meter { width: 180px; height: 8px; border-radius: 4px; background: #ebe9f8; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--g-accent2); border-radius: 4px; transition: width .3s; }
+  .stars { display: flex; gap: 4px; justify-content: center; color: #d9d7ea; }
+  .stars .on { color: #ffbe3d; }
+  .stars .ic { width: 26px; height: 26px; fill: currentColor; }
+  .lv-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 14px 0 4px; }
+  .lv { display: grid; gap: 2px; place-items: center; padding: 10px 4px; border: 1px solid var(--g-line); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 700; min-height: 64px; }
+  .lv:hover:not(:disabled) { border-color: var(--g-accent); }
+  .lv:disabled { opacity: .45; cursor: not-allowed; }
+  .lv .stars .ic { width: 12px; height: 12px; }
+  .lv.cur { background: var(--g-accent); color: #fff; border-color: var(--g-accent); }
+  .lv.cur .stars { color: rgba(255,255,255,.4); } .lv.cur .stars .on { color: #ffe08a; }
+  .ov-stars .ic { width: 40px; height: 40px; }
+</style>
+</head>
+<body data-skin="mind" data-root="..">
+<div id="app"><div id="stage"><div class="ms" id="ms"></div></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SHAPES = [
+    '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#fff" fill-opacity=".9"/></svg>',
+    '<svg viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="15" height="15" rx="2" fill="#fff" fill-opacity=".9"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 2 18.5 17.5h-17Z" fill="#fff" fill-opacity=".9"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10Z" fill="#fff" fill-opacity=".9"/></svg>'
+  ];
+  const mk = (n, f) => Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => f(r, c, n)));
+  const LEVELS = [
+    { name: 'First light', n: 3, mix: 2, f: (r) => (r === 1 ? 1 : 0) },
+    { name: 'Crossroads', n: 3, mix: 3, f: (r, c) => (r === 1 || c === 1 ? 1 : 0) },
+    { name: 'Layers', n: 3, mix: 4, f: (r) => r },
+    { name: 'Quarters', n: 4, mix: 4, f: (r, c) => (r < 2 ? 0 : 2) + (c < 2 ? 0 : 1) },
+    { name: 'Frame', n: 4, mix: 5, f: (r, c, n) => (r === 0 || c === 0 || r === n - 1 || c === n - 1 ? 3 : 2) },
+    { name: 'Diagonal', n: 4, mix: 6, f: (r, c) => (r + c) % 4 },
+    { name: 'Compass', n: 5, mix: 6, f: (r, c) => (r === 2 || c === 2 ? 2 : (r % 4 === 0 && c % 4 === 0 ? 3 : 0)) },
+    { name: 'Gate', n: 5, mix: 7, f: (r, c) => (r === 2 ? 3 : [0, 1, 2, 1, 0][c]) },
+    { name: 'Rings', n: 5, mix: 8, f: (r, c, n) => Math.min(r, c, n - 1 - r, n - 1 - c) },
+    { name: 'Mindshift', n: 5, mix: 10, f: (r, c) => (r * 2 + c) % 4 }
+  ];
+
+  const root = document.getElementById('ms');
+  let state = 'menu', L, li, grid, target, moves, time, stack, cursor, hintT;
+  const prog = Object.assign({ unlocked: 1, stars: [], times: [] }, GH.store.get('mindshift:progress', {}));
+  const totalStars = () => prog.stars.reduce((a, b) => a + (b || 0), 0);
+  const save = () => GH.store.set('mindshift:progress', prog);
+  const sfx = (n) => GH.sfx.play(n);
+
+  const shell = new GameShell({
+    id: 'mindshift',
+    scoreLabel: 'Stars',
+    stats: [{ id: 'level', label: 'Level', value: '1' }, { id: 'moves', label: 'Moves', value: '0' }, { id: 'time', label: 'Time', value: '0:00' }],
+    canPause: () => state === 'playing',
+    onRestart: () => (L ? startLevel(li) : menu()),
+    onKey: (code) => key(code)
+  });
+  shell.frame.classList.add('free');
+  shell.setScore(totalStars());
+  shell.submit(totalStars());
+
+  const stars = (n, cls = '') => `<span class="stars ${cls}">${[0, 1, 2].map((i) => `<span class="${i < n ? 'on' : ''}">${icon('star')}</span>`).join('')}</span>`;
+  const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const same = (a, b) => a.every((row, r) => row.every((v, c) => v === b[r][c]));
+
+  /* ---------- moves ---------- */
+  function apply(g, m) {
+    const n = g.length;
+    if (m.t === 'r') {
+      const row = g[m.i];
+      g[m.i] = m.d > 0 ? [row[n - 1], ...row.slice(0, n - 1)] : [...row.slice(1), row[0]];
+    } else {
+      const col = g.map((r) => r[m.i]);
+      const nc = m.d > 0 ? [col[n - 1], ...col.slice(0, n - 1)] : [...col.slice(1), col[0]];
+      g.forEach((r, k) => (r[m.i] = nc[k]));
+    }
+  }
+  const inv = (m) => ({ t: m.t, i: m.i, d: -m.d });
+  const eq = (a, b) => a && b && a.t === b.t && a.i === b.i && a.d === b.d;
+
+  function startLevel(i) {
+    li = i; L = LEVELS[i];
+    target = mk(L.n, L.f);
+    let tries = 0;
+    do {
+      grid = target.map((r) => r.slice());
+      const seq = [];
+      let prev = null;
+      for (let k = 0; k < L.mix; k++) {
+        let m;
+        do m = { t: Math.random() < 0.5 ? 'r' : 'c', i: (Math.random() * L.n) | 0, d: Math.random() < 0.5 ? 1 : -1 };
+        while (prev && prev.t === m.t && prev.i === m.i);
+        apply(grid, m); seq.push(m); prev = m;
+      }
+      stack = seq.slice(); // undoing the stack (from the top) solves the puzzle
+    } while (same(grid, target) && ++tries < 50);
+    moves = 0; time = 0; hintT = 0;
+    cursor = { r: 0, c: 0 };
+    state = 'playing';
+    shell.hideOverlay();
+    build();
+    shell.setStat('level', String(i + 1));
+    sync();
+    shell.focusStage();
+  }
+
+  function doMove(m, fromHint) {
+    if (state !== 'playing' || shell.paused) return;
+    apply(grid, m);
+    moves++;
+    const top = stack[stack.length - 1];
+    if (eq(inv(top), m)) stack.pop(); else stack.push(m);
+    sfx('slide');
+    clearHint();
+    renderTiles(m);
+    sync();
+    if (same(grid, target)) win();
+  }
+
+  /* ---------- build UI ---------- */
+  function build() {
+    const n = L.n;
+    root.innerHTML = `
+      <div class="ms-top">
+        <div class="ms-level"><small>Level ${li + 1} of ${LEVELS.length}</small><b>${GH.esc(L.name)}</b></div>
+        <div class="ms-tools">
+          <button class="g-btn" id="hint">${icon('bulb')}<span>Hint</span></button>
+          <button class="g-btn" id="levels">${icon('grid')}<span>Levels</span></button>
+        </div>
+      </div>
+      <div class="ms-body">
+        <div class="board" id="board" style="--n:${n}">
+          <span></span>
+          <div class="arr-col">${Array.from({ length: n }, (_, c) => `<button class="arr" data-m="c,${c},-1" aria-label="Shift column ${c + 1} up">${icon('chevron-up')}</button>`).join('')}</div>
+          <span></span>
+          <div class="arr-row">${Array.from({ length: n }, (_, r) => `<button class="arr" data-m="r,${r},-1" aria-label="Shift row ${r + 1} left">${icon('chevron-left')}</button>`).join('')}</div>
+          <div class="tiles" id="tiles"></div>
+          <div class="arr-row">${Array.from({ length: n }, (_, r) => `<button class="arr" data-m="r,${r},1" aria-label="Shift row ${r + 1} right">${icon('chevron-right')}</button>`).join('')}</div>
+          <span></span>
+          <div class="arr-col">${Array.from({ length: n }, (_, c) => `<button class="arr" data-m="c,${c},1" aria-label="Shift column ${c + 1} down">${icon('chevron-down')}</button>`).join('')}</div>
+          <span></span>
+        </div>
+        <div class="ms-side">
+          <h3>Target pattern</h3>
+          <div class="target" style="--n:${n}">${target.flat().map((v) => `<div class="c${v}">${SHAPES[v]}</div>`).join('')}</div>
+          <div class="match" id="match"></div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="match">Par <b>${L.mix}</b> moves · best ${prog.times[li] ? fmtT(prog.times[li]) : '—'}</div>
+          ${stars(prog.stars[li] || 0)}
+        </div>
+      </div>`;
+    root.querySelectorAll('[data-m]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [t, i, d] = b.dataset.m.split(',');
+        doMove({ t, i: +i, d: +d });
+      })
+    );
+    root.querySelector('#hint').addEventListener('click', hint);
+    root.querySelector('#levels').addEventListener('click', () => menu());
+    renderTiles();
+    bindDrag();
+  }
+
+  function renderTiles(m) {
+    const el = document.getElementById('tiles');
+    const n = L.n;
+    el.innerHTML = grid.flat().map((v, k) => {
+      const r = (k / n) | 0, c = k % n;
+      return `<div class="tile c${v}${cursor.r === r && cursor.c === c ? ' cursor' : ''}" data-r="${r}" data-c="${c}">${SHAPES[v]}</div>`;
+    }).join('');
+    if (m) {
+      const tiles = [...el.children].filter((t) => (m.t === 'r' ? +t.dataset.r === m.i : +t.dataset.c === m.i));
+      tiles.forEach((t) => {
+        t.style.transform = m.t === 'r' ? `translateX(calc(${-m.d} * (100% + 8px)))` : `translateY(calc(${-m.d} * (100% + 8px)))`;
+      });
+      void el.offsetWidth;
+      tiles.forEach((t) => { t.classList.add('slide'); t.style.transform = ''; });
+    }
+  }
+
+  function bindDrag() {
+    const el = document.getElementById('tiles');
+    let s = null;
+    el.addEventListener('pointerdown', (e) => {
+      const t = e.target.closest('.tile');
+      if (!t) return;
+      s = { x: e.clientX, y: e.clientY, r: +t.dataset.r, c: +t.dataset.c };
+      el.setPointerCapture?.(e.pointerId);
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (!s) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+        if (Math.abs(dx) > Math.abs(dy)) doMove({ t: 'r', i: s.r, d: Math.sign(dx) });
+        else doMove({ t: 'c', i: s.c, d: Math.sign(dy) });
+      } else {
+        cursor = { r: s.r, c: s.c };
+        renderTiles();
+      }
+      s = null;
+    });
+  }
+
+  function sync() {
+    if (!L) return;
+    const n = L.n;
+    let ok = 0;
+    grid.forEach((row, r) => row.forEach((v, c) => (ok += v === target[r][c] ? 1 : 0)));
+    const m = document.getElementById('match');
+    if (m) m.innerHTML = `<b>${ok}</b> of ${n * n} tiles in place`;
+    const mt = document.getElementById('meter');
+    if (mt) mt.style.width = (ok / (n * n)) * 100 + '%';
+    shell.setStat('moves', String(moves));
+    shell.setStat('time', fmtT(time));
+  }
+
+  /* ---------- hint ---------- */
+  function hint() {
+    if (state !== 'playing' || !stack.length) return;
+    const m = inv(stack[stack.length - 1]);
+    clearHint();
+    const btn = root.querySelector(`[data-m="${m.t},${m.i},${m.d}"]`);
+    if (btn) btn.classList.add('hint');
+    time += 10;
+    hintT = 3;
+    sfx('blip');
+    shell.toast('Hint: +10 seconds');
+    sync();
+  }
+  function clearHint() { root.querySelectorAll('.arr.hint').forEach((b) => b.classList.remove('hint')); }
+
+  /* ---------- keyboard ---------- */
+  function key(code) {
+    if (state !== 'playing') return;
+    const n = L.n;
+    if (code === 'ArrowUp') cursor.r = (cursor.r + n - 1) % n;
+    else if (code === 'ArrowDown') cursor.r = (cursor.r + 1) % n;
+    else if (code === 'ArrowLeft') cursor.c = (cursor.c + n - 1) % n;
+    else if (code === 'ArrowRight') cursor.c = (cursor.c + 1) % n;
+    else if (code === 'KeyA') return doMove({ t: 'r', i: cursor.r, d: -1 });
+    else if (code === 'KeyD') return doMove({ t: 'r', i: cursor.r, d: 1 });
+    else if (code === 'KeyW') return doMove({ t: 'c', i: cursor.c, d: -1 });
+    else if (code === 'KeyS') return doMove({ t: 'c', i: cursor.c, d: 1 });
+    else if (code === 'KeyH') return hint();
+    else return;
+    renderTiles();
+  }
+
+  /* ---------- win / menu ---------- */
+  function win() {
+    state = 'won';
+    clearHint();
+    document.getElementById('board').classList.add('solved');
+    sfx('win');
+    const s = moves <= L.mix ? 3 : moves <= L.mix * 2 ? 2 : 1;
+    const prevStars = prog.stars[li] || 0;
+    prog.stars[li] = Math.max(prevStars, s);
+    if (!prog.times[li] || time < prog.times[li]) prog.times[li] = Math.round(time);
+    prog.unlocked = Math.max(prog.unlocked, Math.min(LEVELS.length, li + 2));
+    save();
+    shell.setScore(totalStars());
+    const isNew = shell.submit(totalStars()) && prog.stars[li] > prevStars;
+    const last = li === LEVELS.length - 1;
+    setTimeout(() => shell.overlay({
+      kicker: `Level ${li + 1} solved`,
+      title: last ? 'Every puzzle solved' : s === 3 ? 'Flawless' : 'Solved!',
+      html: `<div class="ov-stars">${stars(s)}</div><div class="ov-stats"><div><span>Moves</span><b>${moves}</b></div><div><span>Par</span><b>${L.mix}</b></div><div><span>Time</span><b>${fmtT(time)}</b></div></div>${isNew ? '<p class="ov-new">New star record!</p>' : ''}`,
+      buttons: [
+        ...(last ? [] : [{ label: 'Next level', icon: 'arrow-right', primary: true, onClick: () => startLevel(li + 1) }]),
+        { label: 'Replay', icon: 'restart', primary: last, onClick: () => startLevel(li) },
+        { label: 'Levels', icon: 'grid', onClick: () => menu() }
+      ]
+    }), 450);
+  }
+
+  function menu() {
+    if (state === 'playing') state = 'menu-pause';
+    const cur = Math.min(prog.unlocked - 1, LEVELS.length - 1);
+    if (!L) {
+      // render a preview board behind the menu
+      li = cur; L = LEVELS[li]; target = mk(L.n, L.f); grid = target.map((r) => r.slice()); moves = 0; time = 0; stack = []; cursor = { r: 0, c: 0 };
+      build(); sync(); state = 'menu';
+    }
+    shell.overlay({
+      kicker: 'Puzzle',
+      title: 'Choose a level',
+      text: `Slide rows and columns to match the target. ${totalStars()} of ${LEVELS.length * 3} stars collected.`,
+      html: `<div class="lv-grid">${LEVELS.map((lv, i) => `<button class="lv ${i === cur ? 'cur' : ''}" data-lv="${i}" ${i >= prog.unlocked ? 'disabled' : ''} aria-label="Level ${i + 1}">${i >= prog.unlocked ? icon('lock') : i + 1}${stars(prog.stars[i] || 0)}</button>`).join('')}</div>`,
+      buttons: [{ label: `Play level ${cur + 1}`, icon: 'play', primary: true, onClick: () => startLevel(cur) }, ...(state === 'menu-pause' ? [{ label: 'Back to puzzle', icon: 'arrow-left', onClick: () => { state = 'playing'; shell.hideOverlay(); } }] : [])]
+    });
+    document.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { GH.sfx.play('click'); startLevel(+b.dataset.lv); }));
+  }
+
+  shell.loop((dt) => {
+    if (state === 'playing') {
+      const before = Math.floor(time);
+      time += dt;
+      if (Math.floor(time) !== before) shell.setStat('time', fmtT(time));
+      if (hintT > 0) { hintT -= dt; if (hintT <= 0) clearHint(); }
+    }
+  }, () => {});
+
+  menu();
+  window.__game = { get state() { return state; }, get grid() { return grid; }, get target() { return target; }, get stack() { return stack; }, startLevel, doMove, inv };
+})();
+</script>
+</body>
+</html>

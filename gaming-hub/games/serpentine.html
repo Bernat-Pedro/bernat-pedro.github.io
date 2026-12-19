@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serpentine — Gaming Hub</title>
+<meta name="description" content="Serpentine: a modern snake arcade game with portals, gold fruit and changing arenas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230f1118'/%3E%3Cpath d='M6 24h8v-8h8V8' fill='none' stroke='%23ff5fa2' stroke-width='5' stroke-linecap='square'/%3E%3Ccircle cx='22' cy='8' r='3' fill='%23ffb347'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Space+Grotesk:wght@400;600;700&family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/games.css">
+
+</head>
+<body data-skin="serp" data-root="..">
+<div id="app"><div id="stage"><canvas id="c" aria-label="Serpentine game area"></canvas></div></div>
+
+<script src="../js/icons.js"></script>
+<script src="../js/games.js"></script>
+<script>
+(() => {
+  'use strict';
+  const W = 960, H = 600, C = 30, GW = 32, GH_ = 20;
+  const FRUIT_PER_STAGE = 8;
+  const sfx = (n) => GH.sfx.play(n);
+  const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  const opposite = (a, b) => DIRS[a][0] === -DIRS[b][0] && DIRS[a][1] === -DIRS[b][1];
+
+  /* ---------- arenas ---------- */
+  const ARENAS = [
+    { name: 'Open field', walls: () => [] },
+    { name: 'The box', walls: () => border([]) },
+    { name: 'Crossroads', walls: () => { const w = border([[0, 9], [0, 10], [31, 9], [31, 10], [15, 0], [16, 0], [15, 19], [16, 19]]); for (let x = 6; x < 26; x++) if (x < 13 || x > 18) w.push([x, 10]); for (let y = 3; y < 17; y++) if (y < 7 || y > 13) w.push([16, y]); return w; } },
+    { name: 'Pillars', walls: () => { const w = []; [[6, 4], [22, 4], [6, 13], [22, 13]].forEach(([x, y]) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) w.push([x + i, y + j]); }); for (let x = 0; x < GW; x++) if (x < 12 || x > 19) { w.push([x, 0]); w.push([x, GH_ - 1]); } return w; } },
+    { name: 'Switchback', walls: () => { const w = border([]); for (let x = 1; x < 24; x++) w.push([x, 6]); for (let x = 8; x < 31; x++) w.push([x, 13]); return w; } }
+  ];
+  function border(gaps) {
+    const g = new Set(gaps.map((p) => p.join(',')));
+    const w = [];
+    for (let x = 0; x < GW; x++) { w.push([x, 0]); w.push([x, GH_ - 1]); }
+    for (let y = 1; y < GH_ - 1; y++) { w.push([0, y]); w.push([GW - 1, y]); }
+    return w.filter((p) => !g.has(p.join(',')));
+  }
+
+  let state = 'ready', snake, prev, dir, queue, walls, wallSet, fruit, gold, portals, stage, eaten, total, score, stepT, interval, t, grow, deadT, parts, popups;
+  const shell = new GameShell({
+    id: 'serpentine',
+    stats: [{ id: 'stage', label: 'Arena', value: '1' }, { id: 'length', label: 'Length', value: '4' }],
+    canPause: () => state === 'playing',
+    onRestart: () => start(),
+    onKey: (code) => { const d = KEYMAP[code]; if (d && state === 'playing') turn(d); }
+  });
+  const cv = document.getElementById('c');
+  const ctx = shell.canvas(cv, W, H);
+
+  function turn(d) {
+    const last = queue.length ? queue[queue.length - 1] : dir;
+    if (d === last || opposite(d, last) || queue.length >= 3) return;
+    queue.push(d);
+  }
+
+  /* ---------- setup ---------- */
+  const key = (x, y) => x + ',' + y;
+  function free(x, y) {
+    if (wallSet.has(key(x, y))) return false;
+    if (snake.some((s) => s[0] === x && s[1] === y)) return false;
+    if (portals.some((p) => p[0] === x && p[1] === y)) return false;
+    if (fruit && fruit[0] === x && fruit[1] === y) return false;
+    if (gold && gold.x === x && gold.y === y) return false;
+    return true;
+  }
+  function randomFree(margin = 1) {
+    for (let i = 0; i < 2000; i++) {
+      const x = margin + ((Math.random() * (GW - margin * 2)) | 0), y = margin + ((Math.random() * (GH_ - margin * 2)) | 0);
+      if (free(x, y)) return [x, y];
+    }
+    return [1, 1];
+  }
+  function loadArena(n) {
+    stage = n;
+    const A = ARENAS[(n - 1) % ARENAS.length];
+    walls = A.walls();
+    wallSet = new Set(walls.map((w) => key(w[0], w[1])));
+    // safe spawn row: find a row with 8 free cells starting at x=4
+    let sy = 3;
+    for (const y of [3, 16, 9, 2, 17, 5]) { let ok = true; for (let x = 3; x < 12; x++) if (wallSet.has(key(x, y))) ok = false; if (ok) { sy = y; break; } }
+    snake = [[7, sy], [6, sy], [5, sy], [4, sy]];
+    prev = snake.map((s) => s.slice());
+    dir = 'right'; queue = []; grow = 0;
+    portals = []; fruit = null; gold = null;
+    if (n >= 2) { const a = randomFree(2); portals.push(a); const b = randomFree(2); portals.push(b); }
+    fruit = randomFree();
+    eaten = 0;
+    shell.setStat('stage', String(stage));
+  }
+  function start() {
+    score = 0; total = 0; t = 0; parts = []; popups = [];
+    loadArena(1);
+    stepT = 0; interval = 0.12;
+    state = 'playing';
+    shell.hideOverlay();
+    shell.toast(`Arena 1 — ${ARENAS[0].name}`, 1500);
+    sync(); shell.focusStage();
+  }
+  function intro() {
+    score = 0; total = 0; t = 0; parts = []; popups = [];
+    loadArena(1);
+    state = 'ready';
+    shell.overlay({
+      kicker: 'Arcade',
+      title: 'Serpentine',
+      text: 'Eat, grow and keep moving. Every eight fruits the arena changes — and portals start to appear.',
+      html: `<div class="ov-stats"><div><span>Best</span><b>${GH.fmt(shell.best)}</b></div><div><span>Arenas</span><b>5</b></div></div>`,
+      buttons: [{ label: 'Start', icon: 'play', primary: true, onClick: start }]
+    });
+  }
+  function sync() {
+    shell.setScore(score);
+    shell.setStat('length', String(snake.length));
+  }
+
+  /* ---------- step ---------- */
+  function step() {
+    if (queue.length) dir = queue.shift();
+    const [dx, dy] = DIRS[dir];
+    let [hx, hy] = snake[0];
+    hx += dx; hy += dy;
+    // wrap
+    if (hx < 0) hx = GW - 1; if (hx >= GW) hx = 0; if (hy < 0) hy = GH_ - 1; if (hy >= GH_) hy = 0;
+    // portals
+    let warped = false;
+    if (portals.length === 2) {
+      const pi = portals.findIndex((p) => p[0] === hx && p[1] === hy);
+      if (pi >= 0) { const o = portals[1 - pi]; hx = o[0] + dx; hy = o[1] + dy; if (hx < 0) hx = GW - 1; if (hx >= GW) hx = 0; if (hy < 0) hy = GH_ - 1; if (hy >= GH_) hy = 0; warped = true; sfx('slide'); }
+    }
+    prev = snake.map((s) => s.slice());
+    const willGrow = grow > 0;
+    const body = willGrow ? snake : snake.slice(0, -1);
+    if (wallSet.has(key(hx, hy)) || body.some((s) => s[0] === hx && s[1] === hy)) return die(hx, hy);
+    snake.unshift([hx, hy]);
+    if (willGrow) grow--; else snake.pop();
+    snake[0].warp = warped;
+    // food
+    if (fruit && fruit[0] === hx && fruit[1] === hy) {
+      eaten++; total++; grow += 2;
+      const pts = 10 * stage;
+      score += pts; popup(hx, hy, '+' + pts, '#ff5fa2'); burst(hx, hy, '#ff5fa2');
+      sfx('coin');
+      interval = Math.max(0.055, 0.12 - total * 0.0018 - (stage - 1) * 0.004);
+      if (eaten >= FRUIT_PER_STAGE) return nextArena();
+      fruit = randomFree();
+      if (total % 5 === 0 && !gold) { const g = randomFree(); gold = { x: g[0], y: g[1], life: 6 }; }
+    }
+    if (gold && gold.x === hx && gold.y === hy) {
+      const pts = 50 * stage;
+      score += pts; grow += 3; popup(hx, hy, '+' + pts, '#ffd447'); burst(hx, hy, '#ffd447'); gold = null; sfx('power');
+    }
+    sync();
+  }
+  function nextArena() {
+    score += 100 * stage;
+    sfx('win');
+    const n = stage + 1;
+    state = 'switch';
+    shell.toast(`Arena ${n} — ${ARENAS[(n - 1) % ARENAS.length].name}  ·  +${100 * stage}`, 1800);
+    setTimeout(() => { loadArena(n); interval = Math.max(0.055, interval - 0.004); state = 'playing'; sync(); }, 900);
+  }
+  function die(x, y) {
+    state = 'dying'; deadT = 1;
+    burst(x, y, '#ffffff', 30); sfx('hit');
+    setTimeout(() => {
+      state = 'over'; sfx('lose');
+      const isNew = shell.submit(score);
+      shell.overlay({
+        kicker: 'Tangled up',
+        title: 'Game over',
+        html: `<div class="ov-stats"><div><span>Score</span><b>${GH.fmt(score)}</b></div><div><span>Length</span><b>${snake.length}</b></div><div><span>Arena</span><b>${stage}</b></div></div>${isNew ? '<p class="ov-new">New personal best!</p>' : `<p class="ov-text" style="margin:10px 0 0">Best: ${GH.fmt(shell.best)}</p>`}`,
+        buttons: [{ label: 'Play again', icon: 'restart', primary: true, onClick: start }, { label: 'Back to games', icon: 'grid', onClick: () => (location.href = '../index.html#games') }]
+      });
+    }, 900);
+  }
+  function burst(cx, cy, col, n = 14) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 200; parts.push({ x: cx * C + C / 2, y: cy * C + C / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, col }); }
+  }
+  function popup(cx, cy, text, col) { popups.push({ x: cx * C + C / 2, y: cy * C, text, col, life: 0.9 }); }
+
+  /* ---------- loop ---------- */
+  function update(dt) {
+    t += dt;
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
+    parts = parts.filter((p) => p.life > 0);
+    for (const p of popups) { p.y -= 30 * dt; p.life -= dt; }
+    popups = popups.filter((p) => p.life > 0);
+    if (state !== 'playing') return;
+    if (gold) { gold.life -= dt; if (gold.life <= 0) gold = null; }
+    stepT += dt;
+    while (stepT >= interval && state === 'playing') { stepT -= interval; step(); }
+  }
+
+  const grid = (() => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0b0d14'; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < GH_; y++) for (let x = 0; x < GW; x++) { if ((x + y) % 2) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(x * C, y * C, C, C); } }
+    g.fillStyle = 'rgba(255,255,255,.08)';
+    for (let y = 1; y < GH_; y++) for (let x = 1; x < GW; x++) g.fillRect(x * C - 1, y * C - 1, 2, 2);
+    return c;
+  })();
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  function mix(a, b, f) {
+    const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+    return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * f)).join(',')})`;
+  }
+
+  function render() {
+    ctx.drawImage(grid, 0, 0);
+    // walls
+    for (const [x, y] of walls) {
+      ctx.fillStyle = '#2a2f45'; ctx.fillRect(x * C, y * C, C, C);
+      ctx.fillStyle = '#3a4160'; ctx.fillRect(x * C, y * C, C, 4);
+      ctx.fillStyle = '#1c2030'; ctx.fillRect(x * C, y * C + C - 3, C, 3);
+    }
+    // portals
+    portals.forEach((p, i) => {
+      const cx = p[0] * C + C / 2, cy = p[1] * C + C / 2;
+      const col = i ? '#9d7bff' : '#4fe3ff';
+      for (let k = 0; k < 3; k++) {
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.9 - k * 0.25; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 6 + k * 4, t * (i ? -4 : 4) + k, t * (i ? -4 : 4) + k + 4.2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
+    // fruit
+    if (fruit) {
+      const cx = fruit[0] * C + C / 2, cy = fruit[1] * C + C / 2, pulse = 1 + Math.sin(t * 6) * 0.08;
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 20);
+      g.addColorStop(0, 'rgba(255,95,162,.55)'); g.addColorStop(1, 'rgba(255,95,162,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 20, cy - 20, 40, 40);
+      ctx.fillStyle = '#ff5fa2'; ctx.beginPath(); ctx.arc(cx, cy + 1, 9 * pulse, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd1e6'; ctx.beginPath(); ctx.arc(cx - 3, cy - 2, 2.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#7dff9b'; ctx.beginPath(); ctx.ellipse(cx + 3, cy - 9, 4, 2, -0.6, 0, 7); ctx.fill();
+    }
+    if (gold) {
+      const cx = gold.x * C + C / 2, cy = gold.y * C + C / 2;
+      ctx.fillStyle = '#ffd447'; ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 2);
+      ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 11; const a = (i / 10) * Math.PI * 2; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,212,71,.7)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 14, -Math.PI / 2, -Math.PI / 2 + (gold.life / 6) * Math.PI * 2); ctx.stroke();
+    }
+    // snake
+    const f = state === 'playing' ? Math.min(1, stepT / interval) : 1;
+    const n = snake.length;
+    for (let i = n - 1; i >= 0; i--) {
+      let [x, y] = snake[i];
+      const p = prev[i] || snake[i];
+      if (p && Math.abs(p[0] - x) + Math.abs(p[1] - y) === 1 && !snake[i].warp) { x = p[0] + (x - p[0]) * f; y = p[1] + (y - p[1]) * f; }
+      const col = mix('#ff5fa2', '#ffb347', i / Math.max(1, n - 1));
+      const pad = i === 0 ? 2 : 3 + (i / n) * 3;
+      ctx.fillStyle = state === 'dying' && Math.sin(t * 30) > 0 ? '#ffffff' : col;
+      rr(x * C + pad, y * C + pad, C - pad * 2, C - pad * 2, i === 0 ? 9 : 7); ctx.fill();
+      if (i === 0) {
+        const [dx, dy] = DIRS[dir];
+        const ex = x * C + C / 2 + dx * 5, ey = y * C + C / 2 + dy * 5;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(ex - dy * 5, ey - dx * 5, 3.6, 0, 7); ctx.arc(ex + dy * 5, ey + dx * 5, 3.6, 0, 7); ctx.fill();
+        ctx.fillStyle = '#14101f';
+        ctx.beginPath(); ctx.arc(ex - dy * 5 + dx * 1.4, ey - dx * 5 + dy * 1.4, 1.8, 0, 7); ctx.arc(ex + dy * 5 + dx * 1.4, ey + dx * 5 + dy * 1.4, 1.8, 0, 7); ctx.fill();
+      }
+    }
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    ctx.globalAlpha = 1;
+    ctx.font = '700 16px Silkscreen, monospace'; ctx.textAlign = 'center';
+    for (const p of popups) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); }
+    ctx.globalAlpha = 1;
+    // stage progress
+    if (state !== 'ready') {
+      ctx.fillStyle = 'rgba(11,13,20,.75)'; ctx.fillRect(W - 186, 8, 176, 22);
+      ctx.font = '400 12px Silkscreen, monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#8e8aa8';
+      ctx.fillText(`ARENA ${stage}`, W - 178, 24);
+      for (let i = 0; i < FRUIT_PER_STAGE; i++) { ctx.fillStyle = i < eaten ? '#ff5fa2' : '#262b3b'; ctx.fillRect(W - 100 + i * 11, 14, 8, 10); }
+    }
+  }
+
+  /* ---------- swipe ---------- */
+  let sw = null;
+  cv.addEventListener('pointerdown', (e) => { sw = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!sw || state !== 'playing') return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); sw = { x: e.clientX, y: e.clientY }; }
+  });
+  window.addEventListener('pointerup', () => (sw = null));
+
+  intro();
+  shell.loop(update, render);
+  window.__game = {
+    get state() { return state; }, get score() { return score; }, get snake() { return snake; }, get fruit() { return fruit; }, get stage() { return stage; }, get dir() { return dir; },
+    get walls() { return wallSet; }, get portals() { return portals; }, turn, start
+  };
+})();
+
+</script>
+</body>
+</html>
