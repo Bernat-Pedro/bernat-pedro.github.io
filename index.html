@@ -220,6 +220,8 @@
     .countdown-unit[hidden] { display: none; }
     .countdown-value { color: var(--ink); font-size: clamp(2rem, 4vw, 2.7rem); font-variant-numeric: tabular-nums; font-weight: 760; line-height: .95; letter-spacing: -.07em; }
     .countdown-label { color: #8e9ab4; font-size: .62rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .timer-content { position: relative; z-index: 1; display: grid; gap: 16px; }
+    .update-timer .christmas-eve-button { display: flex; width: 100%; min-height: 52px; font-size: .95rem; }
     .timer-note { position: relative; display: flex; align-items: center; gap: 8px; margin: 18px 0 0; color: #9da8bf; font-size: .76rem; }
     .timer-note::before { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); content: ""; }
     .math-games {
@@ -379,11 +381,14 @@
             </div>
             <span class="timer-icon" aria-hidden="true">↗</span>
           </div>
-          <div class="countdown-display" role="timer" aria-label="Time until the next site update">
-            <div class="countdown-unit" id="countdownDaysUnit"><span class="countdown-value" id="countdownDays">3</span><span class="countdown-label" id="countdownDaysLabel">Days</span></div>
-            <div class="countdown-unit" id="countdownHoursUnit" hidden><span class="countdown-value" id="countdownHours">24</span><span class="countdown-label">Hours</span></div>
-            <div class="countdown-unit"><span class="countdown-value" id="countdownMinutes">00</span><span class="countdown-label">Minutes</span></div>
-            <div class="countdown-unit"><span class="countdown-value" id="countdownSeconds">00</span><span class="countdown-label">Seconds</span></div>
+          <div class="timer-content">
+            <div class="countdown-display" role="timer" aria-label="Time until the next site update">
+              <div class="countdown-unit" id="countdownDaysUnit"><span class="countdown-value" id="countdownDays">3</span><span class="countdown-label" id="countdownDaysLabel">Days</span></div>
+              <div class="countdown-unit" id="countdownHoursUnit" hidden><span class="countdown-value" id="countdownHours">24</span><span class="countdown-label">Hours</span></div>
+              <div class="countdown-unit"><span class="countdown-value" id="countdownMinutes">00</span><span class="countdown-label">Minutes</span></div>
+              <div class="countdown-unit"><span class="countdown-value" id="countdownSeconds">00</span><span class="countdown-label">Seconds</span></div>
+            </div>
+            <a class="button primary christmas-eve-button" href="Christmas%20Eve.html">CHRISTMAS IS HERE</a>
           </div>
           <p class="timer-note">Every Saturday at 9:00 · Madrid</p>
         </aside>
