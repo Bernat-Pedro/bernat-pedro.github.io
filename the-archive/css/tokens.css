@@ -1,0 +1,24 @@
+@font-face{font-family:"Libre Caslon Condensed";src:url(../assets/fonts/libre-caslon-condensed-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Libre Caslon Condensed";src:url(../assets/fonts/libre-caslon-condensed-latin-wght-italic.woff2) format("woff2");font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(../assets/fonts/source-serif-4-latin-opsz-normal.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(../assets/fonts/source-serif-4-latin-opsz-italic.woff2) format("woff2");font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Schibsted Grotesk";src:url(../assets/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+
+:root{
+  color-scheme:light;
+  /* Paper, ink and two cloth colours. */
+  --paper:#f3f0e7; --paper-deep:#e7e2d4; --ink:#0d0c0a; --ink-soft:#56524a; --rule:#cbc5b5;
+  --burgundy:#641a2b; --olive:#47481f;
+  --display:"Libre Caslon Condensed","Iowan Old Style","Times New Roman",serif;
+  --text:"Source Serif 4",Charter,Georgia,serif;
+  --ui:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+  --s-1:.875rem; --s0:1rem; --s1:1.25rem; --s2:clamp(1.5rem,1.35rem + .6vw,1.875rem);
+  --s3:clamp(1.9rem,1.6rem + 1.3vw,2.75rem); --s4:clamp(2.4rem,1.7rem + 2.9vw,4.25rem); --s5:clamp(2.9rem,1.8rem + 4.8vw,6rem);
+  --gutter:clamp(1.125rem,3.2vw,3rem); --gap:clamp(1.5rem,2.6vw,2.5rem); --block:clamp(3.5rem,7vw,6.5rem);
+  --bar:64px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+/* Cloth covers: each publication sets --cloth and the ink that sits on it. */
+.tone-burgundy{--cloth:var(--burgundy);--on:#f6efe4;--on-soft:#dcc2be}
+.tone-olive{--cloth:var(--olive);--on:#f5f2e2;--on-soft:#d3d1ae}
+.tone-ink{--cloth:#0d0c0a;--on:#f3f0e7;--on-soft:#b9b4a6}
+.tone-plain{--cloth:#d6cfbc;--on:#0d0c0a;--on-soft:#56524a}

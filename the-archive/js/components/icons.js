@@ -1,0 +1,22 @@
+const i = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const icon = {
+  search: i('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'),
+  menu: i('<path d="M3 8h18M3 16h18"/>'),
+  close: i('<path d="m5 5 14 14M19 5 5 19"/>'),
+  like: i('<path d="M12 20.5S3.5 15.6 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5C20.5 15.600 12 20.5 12 20.5Z"/>'),
+  save: i('<path d="M6 3.5h12v17l-6-4.5-6 4.5Z"/>'),
+  share: i('<path d="M12 15V3.5M8 7l4-3.5L16 7M5 11.5v9h14v-9"/>'),
+  link: i('<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'),
+  read: i('<path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.500 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5Zm0 0v14"/>'),
+  comment: i('<path d="M4 5h16v11.5h-9L6.5 20v-3.5H4Z"/>'),
+  person: i('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.700-6 7.5-6s6.700 2 7.5 6"/>'),
+  ul: i('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.5"/>'),
+  ol: i('<path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.5 4v4M4 13.200c.3-1.5 2.5-1.300 2.300.1C6.200 14.300 4 15.800 4 16.5h2.5"/>'),
+  quote: i('<path d="M5 6v12M9.5 8H20M9.5 12H20M9.5 16h6"/>'),
+  pull: i('<path d="M4 4h16M4 20h16M7 10h10M9 14h6"/>'),
+  image: i('<rect x="3.5" y="5" width="17" height="14"/><path d="m3.5 16 4.5-4.5 4 4 3-3 5.5 5"/><circle cx="15.5" cy="9" r="1.200"/>'),
+  video: i('<rect x="3.5" y="5" width="17" height="14"/><path d="m10 9 5 3-5 3Z"/>'),
+  rule: i('<path d="M3 12h18M8 6h8M8 18h8" /><path d="M8 6h8M8 18h8" stroke-opacity=".001"/>'),
+  undo: i('<path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>'),
+  redo: i('<path d="m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/>'),
+};
