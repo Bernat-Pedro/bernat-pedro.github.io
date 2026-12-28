@@ -7,7 +7,6 @@
   <link rel="icon" href="BPfavicon.svg?v=1" type="image/svg+xml">
   <meta name="theme-color" content="#10182a">
   <title>Bernat Pedro</title>
-  <link rel="stylesheet" href="santas-factory.css">
   <style>
     :root {
       color-scheme: dark;
@@ -48,32 +47,86 @@
       width: 38px;
       height: 38px;
       place-items: center;
-      border: 1px solid rgba(197, 243, 107, .34);
+      border: 1px solid rgba(91, 156, 220, .5);
       border-radius: 13px;
-      color: var(--accent);
-      background: linear-gradient(145deg, rgba(197, 243, 107, .14), rgba(197, 243, 107, .035));
+      color: #73aef0;
+      background: linear-gradient(145deg, rgba(91, 156, 220, .22), rgba(54, 103, 166, .08));
       font-size: .82rem;
       font-weight: 850;
       letter-spacing: -.08em;
     }
     .brand-name { font-size: .94rem; font-weight: 760; letter-spacing: -.025em; }
-    nav { display: flex; align-items: center; gap: 6px; }
+    nav {
+      position: fixed;
+      z-index: 20;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      width: min(20vw, 280px);
+      min-width: 220px;
+      flex-direction: column;
+      gap: 10px;
+      padding: 82px 18px 22px;
+      border-left: 1px solid var(--line);
+      background: rgba(14, 20, 35, .98);
+      box-shadow: -24px 0 60px rgba(0, 0, 0, .32);
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform .35s cubic-bezier(.22, 1, .36, 1), visibility .35s;
+    }
+    nav.is-open { transform: translateX(0); visibility: visible; }
     nav a {
-      padding: 9px 13px;
+      width: 100%;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 18px;
       border: 1px solid transparent;
-      border-radius: 999px;
+      border-radius: 14px;
       color: var(--muted);
       text-decoration: none;
-      font-size: .86rem;
-      font-weight: 600;
+      font-size: 1rem;
+      font-weight: 650;
       transition: color .2s, background .2s, border-color .2s;
     }
     nav a:hover, nav a:focus-visible {
       border-color: var(--line);
       color: var(--ink);
       background: rgba(255, 255, 255, .045);
+      font-weight: 850;
       outline: 0;
     }
+    .menu-button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, .035);
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .menu-button:hover, .menu-button:focus-visible { border-color: rgba(91, 156, 220, .55); font-weight: 850; outline: 0; }
+    .menu-icon { display: grid; width: 18px; gap: 4px; }
+    .menu-icon::before, .menu-icon::after, .menu-icon span { height: 2px; border-radius: 2px; background: currentColor; content: ""; }
+    .menu-backdrop {
+      position: fixed;
+      z-index: 19;
+      inset: 0;
+      border: 0;
+      background: rgba(4, 8, 18, .48);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .35s ease, visibility .35s;
+      cursor: pointer;
+    }
+    .menu-backdrop.is-open { opacity: 1; visibility: visible; }
     main { display: grid; min-height: min(740px, calc(100svh - 82px)); align-items: center; padding: 74px 0 84px; }
     .home-layout {
       display: grid;
@@ -221,7 +274,6 @@
     .countdown-value { color: var(--ink); font-size: clamp(2rem, 4vw, 2.7rem); font-variant-numeric: tabular-nums; font-weight: 760; line-height: .95; letter-spacing: -.07em; }
     .countdown-label { color: #8e9ab4; font-size: .62rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
     .timer-content { position: relative; z-index: 1; display: grid; gap: 16px; }
-    .update-timer .christmas-eve-button { display: flex; width: 100%; min-height: 52px; font-size: .95rem; }
     .timer-note { position: relative; display: flex; align-items: center; gap: 8px; margin: 18px 0 0; color: #9da8bf; font-size: .76rem; }
     .timer-note::before { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); content: ""; }
     .math-games {
@@ -245,6 +297,21 @@
     .math-games h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.35rem); letter-spacing: -.06em; }
     .math-games p:not(.math-kicker) { max-width: 470px; margin: 10px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.65; }
     .math-games .button { position: relative; flex: 0 0 auto; }
+    .holidays {
+      display: grid;
+      grid-template-columns: minmax(180px, auto) 1px minmax(0, 1fr);
+      align-items: center;
+      gap: 28px;
+      margin: 0 0 76px;
+      padding: clamp(24px, 4vw, 38px);
+      border: 1px solid rgba(190, 204, 255, .13);
+      border-radius: 26px;
+      background: linear-gradient(120deg, rgba(20, 28, 48, .95), rgba(14, 20, 35, .9));
+    }
+    .holidays h2 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.35rem); letter-spacing: -.06em; }
+    .holidays-divider { width: 1px; height: 54px; background: rgba(190, 204, 255, .18); }
+    .holidays-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+    .holidays-actions .button { flex: 0 0 auto; }
     footer { display: flex; justify-content: space-between; gap: 16px; padding: 0 0 28px; border-top: 1px solid rgba(191, 207, 255, .1); color: #7f8aa2; font-size: .78rem; }
     footer span { padding-top: 20px; }
     .gaming-intro {
@@ -268,12 +335,20 @@
     @keyframes gaming-credit { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 520px) { .gaming-intro p { font-size: 2rem; } }
     @media (prefers-reduced-motion: reduce) { .gaming-intro p { animation: none; } }
-    @media (max-width: 760px) { main { min-height: auto; padding: 72px 0 66px; } .home-layout { grid-template-columns: 1fr; gap: 38px; } .update-timer { width: min(100%, 500px); } .countdown-unit { min-height: 82px; } .math-games { margin-bottom: 58px; } }
-    @media (max-width: 520px) { .shell { width: min(100% - 32px, 1120px); } header { padding: 16px 0; } .brand-mark { width: 35px; height: 35px; } nav { gap: 1px; } nav a { padding: 8px 9px; font-size: .76rem; } main { padding: 58px 0 54px; } .eyebrow { margin-bottom: 19px; } h1 { font-size: clamp(3.65rem, 16vw, 5.2rem); } .intro { margin: 22px 0 27px; } .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .button { min-height: 45px; gap: 7px; padding: 0 10px; font-size: .78rem; } .feature { margin-top: 30px; padding: 18px; } .update-timer { padding: 21px; } .math-games { align-items: flex-start; flex-direction: column; gap: 21px; margin-bottom: 48px; } .math-games .button { width: 100%; } footer { font-size: .72rem; } }
+    @media (max-width: 760px) {
+      main { min-height: auto; padding: 72px 0 66px; }
+      .home-layout { grid-template-columns: 1fr; gap: 38px; }
+      .update-timer { width: min(100%, 500px); }
+      .countdown-unit { min-height: 82px; }
+      .math-games { margin-bottom: 58px; }
+      header { flex-wrap: wrap; }
+      nav { width: 82vw; max-width: 320px; }
+      nav a { min-width: 0; padding: 10px 6px; text-align: center; }
+    }
+    @media (max-width: 520px) { .shell { width: min(100% - 32px, 1120px); } header { padding: 16px 0; } .brand-mark { width: 35px; height: 35px; } nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } nav a { padding: 10px 8px; font-size: .76rem; } nav a:last-child { grid-column: 1 / -1; } main { padding: 58px 0 54px; } .eyebrow { margin-bottom: 19px; } h1 { font-size: clamp(3.65rem, 16vw, 5.2rem); } .intro { margin: 22px 0 27px; } .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .button { min-height: 45px; gap: 7px; padding: 0 10px; font-size: .78rem; } .feature { margin-top: 30px; padding: 18px; } .update-timer { padding: 21px; } .math-games { align-items: flex-start; flex-direction: column; gap: 21px; margin-bottom: 48px; } .math-games .button { width: 100%; } .holidays { grid-template-columns: 1fr; gap: 21px; margin-bottom: 48px; } .holidays-divider { width: 100%; height: 1px; } .holidays-actions { justify-content: flex-start; } .holidays-actions .button { width: 100%; } footer { font-size: .72rem; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
   </style>
-  <link rel="stylesheet" href="index-background-pre-christmas.css">
-  <link rel="stylesheet" href="index-background-christmas.css">
+  <link rel="stylesheet" href="index-background-original.css">
 </head>
 <body>
   <div class="halloween-scene" aria-hidden="true" hidden>
@@ -336,7 +411,12 @@
         <span class="brand-mark" aria-hidden="true">BP</span>
         <span class="brand-name">Bernat Pedro</span>
       </a>
-      <nav aria-label="Main navigation">
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="main-navigation">
+        <span class="menu-icon" aria-hidden="true"><span></span></span>
+        <span>Menu</span>
+      </button>
+      <button class="menu-backdrop" type="button" aria-label="Close menu" tabindex="-1"></button>
+      <nav id="main-navigation" aria-label="Main navigation">
         <a href="index.html" aria-current="page">Home</a>
         <a href="eclipse.html">Eclipse</a>
         <a href="events-manager.html">Gather</a>
@@ -349,7 +429,6 @@
         <section class="hero" aria-labelledby="welcome">
           <p class="eyebrow">
             <span class="eyebrow-label">Holiday's Best Web</span>
-            <a class="button" href="christmas-countdown-troll.html">Check the Countdown</a>
           </p>
           <h1 id="welcome">Hello, I’m<br><span>Bernat.</span></h1>
           <p class="intro">A small corner of the web for projects, experiments, and things worth sharing.</p>
@@ -362,10 +441,6 @@
               <a class="button" href="flight-tycoon.html">Play Flight Tycoon <span aria-hidden="true">↗</span></a>
               <a class="button" href="phone-repair-simulator.html">Phone Repair Shop <span aria-hidden="true">↗</span></a>
               <a class="button" id="gaming-hub-link" href="gaming-hub/">Gaming Hub! <span aria-hidden="true">↗</span></a>
-              <a class="button factory-link" href="santas-factory-test.html">
-                Santa's Factory <span aria-hidden="true">↗</span>
-                <span class="factory-badge">LIMITED TIME!</span>
-              </a>
             </div>
           </div>
           <a class="feature" id="featured" href="santa-tracker-galicia.html">
@@ -388,7 +463,6 @@
               <div class="countdown-unit"><span class="countdown-value" id="countdownMinutes">00</span><span class="countdown-label">Minutes</span></div>
               <div class="countdown-unit"><span class="countdown-value" id="countdownSeconds">00</span><span class="countdown-label">Seconds</span></div>
             </div>
-            <a class="button primary christmas-eve-button" href="Christmas%20Eve.html">CHRISTMAS IS HERE</a>
           </div>
           <p class="timer-note">Every Saturday at 9:00 · Madrid</p>
         </aside>
@@ -402,6 +476,13 @@
       </div>
       <a class="button primary" href="math-escape-room.html">Escape Facility 007</a>
     </section>
+    <section class="holidays" aria-labelledby="holidays-heading">
+      <h2 id="holidays-heading">Holidays</h2>
+      <span class="holidays-divider" aria-hidden="true"></span>
+      <div class="holidays-actions">
+        <a class="button primary" href="Christmas%20Eve.html">Christmas Eve Countdown</a>
+      </div>
+    </section>
     <footer><span>© 2026 Bernat Pedro</span><span>Made with curiosity.</span></footer>
   </div>
 
@@ -412,6 +493,29 @@
   </dialog>
   <script>
     (() => {
+      const menuButton = document.querySelector('.menu-button');
+      const navigation = document.getElementById('main-navigation');
+      const menuBackdrop = document.querySelector('.menu-backdrop');
+
+      const closeMenu = () => {
+        navigation.classList.remove('is-open');
+        menuBackdrop.classList.remove('is-open');
+        menuButton.setAttribute('aria-expanded', 'false');
+      };
+
+      menuButton.addEventListener('click', () => {
+        const isOpen = navigation.classList.toggle('is-open');
+        menuBackdrop.classList.toggle('is-open', isOpen);
+        menuButton.setAttribute('aria-expanded', String(isOpen));
+      });
+      menuBackdrop.addEventListener('click', closeMenu);
+      navigation.addEventListener('click', (event) => {
+        if (event.target.closest('a')) closeMenu();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeMenu();
+      });
+
       const link = document.getElementById('gaming-hub-link');
       const intro = document.getElementById('gaming-intro');
       let navigationTimer;
