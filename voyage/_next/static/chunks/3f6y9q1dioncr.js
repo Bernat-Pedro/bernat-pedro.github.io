@@ -113,4 +113,4 @@ YYZ,Toronto,Canada,43.68,-79.63
 ZAG,Zagreb,Croatia,45.74,16.07
 ZAZ,Zaragoza,Spain,41.67,-1.04
 ZQN,Queenstown,New Zealand,-45.02,168.74
-ZRH,Z\xfcrich,Switzerland,47.46,8.55`.split("\n").map(a=>{let[b,c,d,e,f]=a.split(",");return{code:b,city:c,country:d,lat:+e,lng:+f}}),c=Object.fromEntries(b.map(a=>[a.code,a]));a.s(["R",0,b,"h",0,c])}]})(),51716,a=>{a.v(b=>Promise.all(["static/chunks/2onuoye2b_g2z.css","static/chunks/12ms0ovt1tr30.js"].map(b=>a.l(b))).then(()=>b(48271)))}]);
+ZRH,Z\xfcrich,Switzerland,47.46,8.55`.split("\n").map(a=>{let[b,c,d,e,f]=a.split(",");return{code:b,city:c,country:d,lat:+e,lng:+f}}),c=Object.fromEntries(b.map(a=>[a.code,a]));a.s(["R",0,b,"h",0,c])}]})(),51716,a=>{a.v(b=>Promise.all(["static/chunks/2onuoye2b_g2z.css","static/chunks/1c0jdhic3p8we.js"].map(b=>a.l(b))).then(()=>b(48271)))}]);

@@ -5,7 +5,7 @@ import type { Map as MLMap, Marker, StyleSpecification } from "maplibre-gl";
 import { cx } from "@/lib/util";
 
 export type Point = { ref: string; kind: "dest" | "stay" | "exp"; lat: number; lng: number; title: string; label?: string; saved?: boolean };
-type Props = { points: Point[]; route?: [number, number][][]; active?: string | null; onPick?: (ref: string) => void; className?: string; inline?: boolean; focus?: { lat: number; lng: number; zoom: number } | null; label: string; maxZoom?: number };
+type Props = { points: Point[]; route?: [number, number][][]; active?: string | null; onPick?: (ref: string) => void; className?: string; inline?: boolean; focus?: { lat: number; lng: number; zoom: number } | null; label: string; maxZoom?: number; onFail?: () => void };
 
 const WATER = "#c9d5d8", LAND = "#f3efe7";
 /** Street-level map from OpenFreeMap (no key needed). If it cannot be reached, a plain world map bundled with the site is used. */
@@ -27,11 +27,12 @@ async function loadStyle(): Promise<{ style: StyleSpecification; streets: boolea
   }
 }
 
-export default function MapView({ points, route = [], active, onPick, className, inline, focus, label, maxZoom = 9 }: Props) {
+export default function MapView({ points, route = [], active, onPick, className, inline, focus, label, maxZoom = 9, onFail }: Props) {
   const box = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), marks = useRef(new Map<string, { m: Marker; el: HTMLButtonElement }>());
-  const lib = useRef<typeof import("maplibre-gl") | null>(null), pick = useRef(onPick), fitted = useRef("");
+  const lib = useRef<typeof import("maplibre-gl") | null>(null), pick = useRef(onPick), fail = useRef(onFail), fitted = useRef("");
   const [state, setState] = useState<"loading" | "ready" | "error">("loading"), [streets, setStreets] = useState(true);
   pick.current = onPick;
+  fail.current = onFail;
 
   useEffect(() => {
     let dead = false;
@@ -47,7 +48,7 @@ export default function MapView({ points, route = [], active, onPick, className,
       m.addControl(new M.NavigationControl({ showCompass: false }), "bottom-right");
       map.current = m;
       m.once("style.load", () => { if (!dead) setState("ready"); });
-    })().catch(() => { if (!dead) setState("error"); });
+    })().catch(() => { if (!dead) { setState("error"); fail.current?.(); } });
     return () => { dead = true; store.clear(); map.current?.remove(); map.current = null; };
   }, [inline]);
 
@@ -97,7 +98,7 @@ export default function MapView({ points, route = [], active, onPick, className,
     <div className={cx("relative isolate overflow-hidden bg-[#c9d5d8]", className)} role="region" aria-label={label}>
       <div ref={box} className="!absolute inset-0" />
       {state === "loading" && <p className="absolute inset-0 grid place-items-center" role="status">Loading map</p>}
-      {state === "error" && <p className="absolute inset-0 grid place-items-center p-8 text-center" role="alert">This browser could not draw the map. The places are also listed on this page.</p>}
+      {state === "error" && <p className="absolute inset-0 grid place-items-center p-8 text-center" role="alert">This browser could not draw the map, because WebGL is unavailable or switched off.</p>}
       {state === "ready" && !streets && <p className="absolute left-3 top-3 z-10 bg-white/95 px-3 py-1.5 text-sm">Outline map. Street detail is unavailable right now.</p>}
     </div>
   );
