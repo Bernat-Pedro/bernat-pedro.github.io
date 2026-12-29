@@ -1,0 +1,31 @@
+1:"$Sreact.fragment"
+2:"/voyage/_next/static/chunks/0j3ilsgpuyen_.js"
+3:"/voyage/_next/static/chunks/1_g5ueusousu2.js"
+4:"/voyage/_next/static/chunks/22sdo0pcxnlim.js"
+5:"/voyage/_next/static/chunks/0u-svo5l81gda.js"
+6:"/voyage/_next/static/chunks/2dn2kzmdhc5ud.js"
+7:I[4121,["$2","$3","$4","$5","$6"],"Shell"]
+8:I[39756,["$2","$3","$4","$5","$6"],"default"]
+9:I[37457,["$2","$3","$4","$5","$6"],"default"]
+a:I[22016,["$2","$3","$4","$5","$6"],""]
+e:"/voyage/_next/static/chunks/13ra27xyjns1f.js"
+f:I[38286,["$2","$3","$4","$5","$6","$e"],"PageHead"]
+10:I[4528,["$2","$3","$4","$5","$6","$e"],"JournalList"]
+11:I[97367,["$2","$3","$4","$5","$6"],"OutletBoundary"]
+12:"$Sreact.suspense"
+14:"ViewportBoundary"
+15:I[97367,["$2","$3","$4","$5","$6"],"$14"]
+17:"MetadataBoundary"
+18:I[97367,["$2","$3","$4","$5","$6"],"$17"]
+1a:I[68027,["$2","$3","$4","$5","$6"],"default",1]
+:HL["/voyage/_next/static/chunks/13olla3t7npph.css","style"]
+:HC["/",""]
+c:X
+d:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[[["$","$Lf",null,{"title":"The journal","children":"Stories, guides and practical advice for people who would rather go once and go well."}],["$","div",null,{"className":"wrap pb-24","children":["$","$L10",null,{}]}]],[["$","script","script-0",{"src":"/voyage/_next/static/chunks/13ra27xyjns1f.js","async":true,"nonce":"$undefined"}]],["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":false,"v":null}}]]
+b:[["children",{"s":"journal","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L9",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$c"},"c":"$Qd"}]]
+0:{"P":null,"c":["","journal",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/voyage/_next/static/chunks/13olla3t7npph.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/voyage/_next/static/chunks/0j3ilsgpuyen_.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/voyage/_next/static/chunks/1_g5ueusousu2.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/voyage/_next/static/chunks/22sdo0pcxnlim.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/voyage/_next/static/chunks/0u-svo5l81gda.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/voyage/_next/static/chunks/2dn2kzmdhc5ud.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://thumb.wikimedia.org"}],["$","script",null,{"src":"/voyage/config.js"}]]}],["$","body",null,{"children":["$","$L7",null,{"children":["$","$L8",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L9",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"wrap py-32 text-center","children":[["$","h1",null,{"className":"t-h1","children":"This road ends here"}],["$","p",null,{"className":"lead mt-5","children":"The page has moved or never existed."}],["$","p",null,{"className":"mt-8 flex flex-wrap justify-center gap-3","children":[["$","$La",null,{"className":"btn btn-solid","href":"/explore/","children":"Explore destinations"}],["$","$La",null,{"className":"btn btn-line","href":"/","children":"Home"}]]}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}]]}],"p":false,"v":null},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L15",null,{"children":"$L16"}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":"$L19"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1a",[["$","link","0",{"rel":"stylesheet","href":"/voyage/_next/static/chunks/13olla3t7npph.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"qhiyqBl4zrih51yZSPb5S"}
+c:C
+16:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#202321"}]]
+1b:I[27201,["$2","$3","$4","$5","$6"],"IconMark"]
+13:null
+19:[["$","title","0",{"children":"Journal | VOYAGE"}],["$","meta","1",{"name":"description","content":"Travel stories, destination guides and practical advice from the VOYAGE desk."}],["$","link","2",{"rel":"canonical","href":"https://bernatpedro.com/voyage/journal/"}],["$","meta","3",{"property":"og:title","content":"Journal"}],["$","meta","4",{"property":"og:description","content":"Travel stories, destination guides and practical advice from the VOYAGE desk."}],["$","meta","5",{"property":"og:url","content":"https://bernatpedro.com/voyage/journal/"}],["$","meta","6",{"property":"og:site_name","content":"VOYAGE"}],["$","meta","7",{"property":"og:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Reine_i_Lofoten_LC0148.jpg/1280px-Reine_i_Lofoten_LC0148.jpg"}],["$","meta","8",{"property":"og:type","content":"website"}],["$","meta","9",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","10",{"name":"twitter:title","content":"Journal"}],["$","meta","11",{"name":"twitter:description","content":"Travel stories, destination guides and practical advice from the VOYAGE desk."}],["$","meta","12",{"name":"twitter:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Reine_i_Lofoten_LC0148.jpg/1280px-Reine_i_Lofoten_LC0148.jpg"}],["$","link","13",{"rel":"icon","href":"/voyage/favicon.svg"}],["$","$L1b","14",{}]]

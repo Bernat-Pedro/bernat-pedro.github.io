@@ -3,3 +3,9 @@ supabase/.temp/
 savour-app/node_modules/
 savour-app/.env
 savour-app/dist/
+
+# VOYAGE app (source in voyage-app/, built site committed in voyage/)
+voyage-app/node_modules/
+voyage-app/.next/
+voyage-app/out/
+voyage-app/*.tsbuildinfo

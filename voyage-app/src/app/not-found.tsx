@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound() { return <div className="wrap py-32 text-center"><h1 className="t-h1">This road ends here</h1><p className="lead mt-5">The page has moved or never existed.</p><p className="mt-8 flex flex-wrap justify-center gap-3"><Link className="btn btn-solid" href="/explore/">Explore destinations</Link><Link className="btn btn-line" href="/">Home</Link></p></div>; }
