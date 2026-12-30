@@ -9,3 +9,9 @@ voyage-app/node_modules/
 voyage-app/.next/
 voyage-app/out/
 voyage-app/*.tsbuildinfo
+
+# AERON app (source in aeron-app/, built site committed in aeron/)
+aeron-app/node_modules/
+aeron-app/.next/
+aeron-app/out/
+aeron-app/*.tsbuildinfo

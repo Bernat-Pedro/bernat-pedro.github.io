@@ -1,0 +1,33 @@
+1:"$Sreact.fragment"
+2:"/aeron/_next/static/chunks/3myza9z5tytnm.js"
+3:"/aeron/_next/static/chunks/1n5wxepb92g6g.js"
+4:"/aeron/_next/static/chunks/1-syt-mmhiv8h.js"
+5:I[4121,["$2","$3","$4"],"Shell"]
+6:I[39756,["$2","$3","$4"],"default"]
+7:I[37457,["$2","$3","$4"],"default"]
+8:I[22016,["$2","$3","$4"],""]
+a:"/aeron/_next/static/chunks/29j7s858l1fmm.js"
+b:"/aeron/_next/static/chunks/1h7c_ljc5nbqx.js"
+c:I[48118,["$2","$3","$4","$a","$b"],"Hero"]
+d:I[48118,["$2","$3","$4","$a","$b"],"Find"]
+e:I[48118,["$2","$3","$4","$a","$b"],"GlobePreview"]
+f:I[48118,["$2","$3","$4","$a","$b"],"Sizes"]
+10:I[48118,["$2","$3","$4","$a","$b"],"Airports"]
+11:I[48118,["$2","$3","$4","$a","$b"],"Featured"]
+12:I[48118,["$2","$3","$4","$a","$b"],"Oldest"]
+13:I[48118,["$2","$3","$4","$a","$b"],"Honest"]
+14:I[97367,["$2","$3","$4"],"OutletBoundary"]
+15:"$Sreact.suspense"
+17:"ViewportBoundary"
+18:I[97367,["$2","$3","$4"],"$17"]
+1a:"MetadataBoundary"
+1b:I[97367,["$2","$3","$4"],"$1a"]
+1d:I[68027,["$2","$3","$4"],"default",1]
+:HL["/aeron/_next/static/chunks/2avi8108z61in.css","style"]
+:HC["/",""]
+9:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[[["$","$Lc",null,{}],["$","$Ld",null,{}],["$","$Le",null,{}],["$","$Lf",null,{}],["$","$L10",null,{}],["$","$L11",null,{}],["$","$L12",null,{}],["$","$L13",null,{}]],[["$","script","script-0",{"src":"/aeron/_next/static/chunks/29j7s858l1fmm.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/aeron/_next/static/chunks/1h7c_ljc5nbqx.js","async":true,"nonce":"$undefined"}]],["$","$L14",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@16"}]}]]}],"p":false,"v":null}}]]
+0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/aeron/_next/static/chunks/2avi8108z61in.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/aeron/_next/static/chunks/3myza9z5tytnm.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/aeron/_next/static/chunks/1n5wxepb92g6g.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/aeron/_next/static/chunks/1-syt-mmhiv8h.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://thumb.wikimedia.org"}],["$","script",null,{"src":"/aeron/config.js"}]]}],["$","body",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"wrap min-h-[60vh] py-24","children":[["$","h1",null,{"className":"t-1","children":"This page is not on the chart"}],["$","p",null,{"className":"lead mt-4","children":"The address may be wrong, or the page has moved."}],["$","$L8",null,{"href":"/","className":"btn btn-solid mt-8","children":"Back to the overview"}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}]]}],"p":false,"v":null},"c":"$Q9"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":"$L19"}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":"$L1c"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$1d",[["$","link","0",{"rel":"stylesheet","href":"/aeron/_next/static/chunks/2avi8108z61in.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"nCPdgA0APdgRPiYqffxj_"}
+19:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0a1422"}]]
+1e:I[27201,["$2","$3","$4"],"IconMark"]
+16:null
+1c:[["$","title","0",{"children":"AERON: global aviation intelligence"}],["$","meta","1",{"name":"description","content":"Explore aircraft, airports, airlines and flight activity through one aviation platform with sourced data."}],["$","link","2",{"rel":"canonical","href":"https://bernatpedro.com/aeron/"}],["$","meta","3",{"property":"og:title","content":"AERON: global aviation intelligence"}],["$","meta","4",{"property":"og:description","content":"Explore aircraft, airports, airlines and flight activity through one aviation platform with sourced data."}],["$","meta","5",{"property":"og:site_name","content":"AERON"}],["$","meta","6",{"property":"og:locale","content":"en_GB"}],["$","meta","7",{"property":"og:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg/1280px-Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg"}],["$","meta","8",{"property":"og:type","content":"website"}],["$","meta","9",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","10",{"name":"twitter:title","content":"AERON: global aviation intelligence"}],["$","meta","11",{"name":"twitter:description","content":"Explore aircraft, airports, airlines and flight activity through one aviation platform with sourced data."}],["$","meta","12",{"name":"twitter:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg/1280px-Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg"}],["$","link","13",{"rel":"icon","href":"/aeron/favicon.svg"}],["$","$L1e","14",{}]]

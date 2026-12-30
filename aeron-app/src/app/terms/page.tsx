@@ -1,0 +1,4 @@
+import { Prose } from "@/components/Prose";
+import { meta } from "@/lib/meta";
+export const metadata = meta("Terms", "Conditions for using AERON.", "/terms/");
+export default function Page() { return <Prose title="Terms" lead="Last updated 30 December 2026."><h2>Not for operational use</h2><p>Do not use AERON for navigation, flight planning, dispatch, separation or any decision that affects safety. Data can be late, wrong or missing.</p><h2>No warranty</h2><p>AERON is a personal project offered free of charge and as it is.</p><h2>Using the data</h2><p>Each source keeps its own licence, listed under Sources and credits. Several community sources allow non-commercial use only, so check with them before building on their data.</p><h2>Names and marks</h2><p>Aircraft and airline names belong to their owners. AERON is not affiliated with any manufacturer, airline or airport.</p></Prose>; }

@@ -1,0 +1,29 @@
+1:"$Sreact.fragment"
+2:"/aeron/_next/static/chunks/3myza9z5tytnm.js"
+3:"/aeron/_next/static/chunks/1n5wxepb92g6g.js"
+4:"/aeron/_next/static/chunks/1-syt-mmhiv8h.js"
+5:I[4121,["$2","$3","$4"],"Shell"]
+6:I[39756,["$2","$3","$4"],"default"]
+7:I[37457,["$2","$3","$4"],"default"]
+8:I[22016,["$2","$3","$4"],""]
+c:"/aeron/_next/static/chunks/21budam-jvj44.js"
+d:"/aeron/_next/static/chunks/3m2zisjuo64nn.js"
+e:I[61584,["$2","$3","$4","$c","$d"],"Tracker"]
+f:I[97367,["$2","$3","$4"],"OutletBoundary"]
+10:"$Sreact.suspense"
+12:"ViewportBoundary"
+13:I[97367,["$2","$3","$4"],"$12"]
+15:"MetadataBoundary"
+16:I[97367,["$2","$3","$4"],"$15"]
+18:I[68027,["$2","$3","$4"],"default",1]
+:HL["/aeron/_next/static/chunks/2avi8108z61in.css","style"]
+:HC["/",""]
+a:X
+b:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Le",null,{}],[["$","script","script-0",{"src":"/aeron/_next/static/chunks/21budam-jvj44.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/aeron/_next/static/chunks/3m2zisjuo64nn.js","async":true,"nonce":"$undefined"}]],["$","$Lf",null,{"children":["$","$10",null,{"name":"Next.MetadataOutlet","children":"$@11"}]}]]}],"p":false,"v":null}}]]
+9:[["children",{"s":"tracker","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$a"},"c":"$Qb"}]]
+0:{"P":null,"c":["","tracker",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/aeron/_next/static/chunks/2avi8108z61in.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/aeron/_next/static/chunks/3myza9z5tytnm.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/aeron/_next/static/chunks/1n5wxepb92g6g.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/aeron/_next/static/chunks/1-syt-mmhiv8h.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://thumb.wikimedia.org"}],["$","script",null,{"src":"/aeron/config.js"}]]}],["$","body",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"wrap min-h-[60vh] py-24","children":[["$","h1",null,{"className":"t-1","children":"This page is not on the chart"}],["$","p",null,{"className":"lead mt-4","children":"The address may be wrong, or the page has moved."}],["$","$L8",null,{"href":"/","className":"btn btn-solid mt-8","children":"Back to the overview"}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}]]}],"p":false,"v":null},"c":"$Q9"},"h":{"r":["$","$1","h",{"children":[null,["$","$L13",null,{"children":"$L14"}],["$","$L16",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$10",null,{"name":"Next.Metadata","children":"$L17"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$18",[["$","link","0",{"rel":"stylesheet","href":"/aeron/_next/static/chunks/2avi8108z61in.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"nCPdgA0APdgRPiYqffxj_"}
+a:C
+14:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0a1422"}]]
+19:I[27201,["$2","$3","$4"],"IconMark"]
+11:null
+17:[["$","title","0",{"children":"Flight tracker | AERON"}],["$","meta","1",{"name":"description","content":"An interactive world map of flights with altitude, speed, heading and route. Every position shows its source and how fresh it is."}],["$","link","2",{"rel":"canonical","href":"https://bernatpedro.com/aeron/tracker/"}],["$","meta","3",{"property":"og:title","content":"Flight tracker"}],["$","meta","4",{"property":"og:description","content":"An interactive world map of flights with altitude, speed, heading and route. Every position shows its source and how fresh it is."}],["$","meta","5",{"property":"og:url","content":"https://bernatpedro.com/aeron/tracker/"}],["$","meta","6",{"property":"og:site_name","content":"AERON"}],["$","meta","7",{"property":"og:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg/1280px-Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg"}],["$","meta","8",{"property":"og:type","content":"website"}],["$","meta","9",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","10",{"name":"twitter:title","content":"Flight tracker"}],["$","meta","11",{"name":"twitter:description","content":"An interactive world map of flights with altitude, speed, heading and route. Every position shows its source and how fresh it is."}],["$","meta","12",{"name":"twitter:image","content":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg/1280px-Lufthansa_A380_D-AIMD_%22Tokio%22_cruising_08-Oct-2011.jpg"}],["$","link","13",{"rel":"icon","href":"/aeron/favicon.svg"}],["$","$L19","14",{}]]

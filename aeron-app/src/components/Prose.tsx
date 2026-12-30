@@ -1,0 +1,1 @@
+export function Prose({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) { return <article className="wrap pb-24 pt-14 md:pt-20"><h1 className="t-1">{title}</h1>{lead && <p className="lead mt-5">{lead}</p>}<div className="prose mt-10">{children}</div></article>; }
