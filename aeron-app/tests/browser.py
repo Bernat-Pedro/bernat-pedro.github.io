@@ -50,6 +50,7 @@ async def main():
         await g.goto(B + "/tracker/flight/?callsign=IBE9999"); await expect(g.locator("main")).to_contain_text("No record found"); ok(True, "an unknown flight is explained")
         g, _ = await page(w=390, h=844); await g.goto(B + "/tracker/"); await g.get_by_role("button", name="List and filters").click(); await g.locator("aside li button").first.click(); await expect(g.locator("section[aria-label^='Flight DEMO']")).to_be_visible(); await g.wait_for_timeout(1500); await g.screenshot(path="/tmp/t_mob.png"); ok(True, "phone: a flight chosen in the list opens on the map")
         await g.get_by_role("button", name="Open menu").click(); await g.locator("#menu").get_by_role("link", name="Aircraft").click(); await g.wait_for_url("**/aircraft/"); ok(await g.locator("#menu").count() == 0, "phone: menu navigates and closes")
+        g, _ = await page(relay=True); await g.add_init_script("HTMLCanvasElement.prototype.getContext = () => null"); await g.goto(B + "/tracker/"); await expect(g.locator("aside li")).to_have_count(2, timeout=25000); ok("could not draw the map" in await g.inner_text("main"), "without WebGL the live list still loads")
         await b.close()
     print("FAILED: " + ", ".join(bad) if bad else "All browser checks passed"); sys.exit(bool(bad))
 asyncio.run(main())

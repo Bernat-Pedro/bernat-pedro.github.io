@@ -114,7 +114,7 @@ export default function WorldMap(props: Props) {
         if (cb.current.spin && !matchMedia("(prefers-reduced-motion: reduce)").matches) { let t0 = 0; const turn = (t: number) => { const dt = t0 ? Math.min(60, t - t0) : 0; t0 = t; if (!document.hidden) { const c = m.getCenter(); m.jumpTo({ center: [c.lng + dt * 0.0016, c.lat] }); } raf = requestAnimationFrame(turn); }; raf = requestAnimationFrame(turn); }
         setState("ready");
       });
-    })().catch(() => { if (!dead) setState("error"); });
+    })().catch(() => { if (dead) return; setState("error"); const h = cb.current.start ?? { lat: 48.5, lon: 3, zoom: 6 }; cb.current.onView?.({ ...h, radiusNm: 240 }); /* no map to look at, but the flight list still needs an area */ });
     return () => { dead = true; cancelAnimationFrame(raf); map.current?.remove(); map.current = null; };
   }, [api]);
   const put = (id: string, f: GeoJSON.Feature[]) => (map.current?.getSource(id) as GeoJSONSource | undefined)?.setData(fc(f));
@@ -122,6 +122,7 @@ export default function WorldMap(props: Props) {
   useEffect(() => { if (state === "ready") put("lines", [...line(lines?.ahead, "ahead"), ...line(lines?.done, "done")]); }, [lines, state]);
   useEffect(() => { if (state === "ready") put("airports", (airports ?? []).map((a) => ({ type: "Feature", properties: { code: a.code }, geometry: { type: "Point", coordinates: [a.lon, a.lat] } }))); }, [airports, state]);
   useEffect(() => { if (state === "ready") map.current?.setProjection({ type: globe ? "globe" : "mercator" }); }, [globe, state]);
+  useEffect(() => { if (state === "error" && focus) cb.current.onView?.({ lat: focus.lat, lon: focus.lon, zoom: focus.zoom ?? 6, radiusNm: 240 }); }, [focus, state]);
   useEffect(() => { if (state !== "ready" || !focus || focus.key === last.current) return; last.current = focus.key; const m = map.current!; m.easeTo({ center: [focus.lon, focus.lat], zoom: focus.zoom ?? Math.max(m.getZoom(), 4), duration: 900 }); }, [focus, state]);
   useEffect(() => {
     if (state !== "ready" || !fit?.length || fitted.current === JSON.stringify(fit)) return;
