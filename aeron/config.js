@@ -6,4 +6,4 @@
  *   relayUrl: "https://YOUR-PROJECT.supabase.co/functions/v1/aeron-flights"
  * The address is safe to be public. Never put a secret or service_role key in this file.
  */
-window.AERON_CONFIG = { relayUrl: "" };
+window.AERON_CONFIG = { relayUrl: "https://rwkjtallnthxoohaieaj.supabase.co/functions/v1/aeron-flights" };

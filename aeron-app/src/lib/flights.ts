@@ -46,13 +46,15 @@ export function normalise(x: RawAircraft, now: number, source: string): Flight |
     posTime: now - (x.seen_pos ?? 0) * 1000, simulated: false, source, heli: x.category === "A7",
   };
 }
-type Feed = { ac?: RawAircraft[]; now?: number; stale?: boolean };
+type Feed = { ac?: RawAircraft[]; now?: number; stale?: boolean; source?: string };
+/** Networks the relay may answer from. Each must be credited with a link. */
+export const NETWORK: Record<string, string> = { "adsb.lol": "https://adsb.lol", "adsb.fi": "https://adsb.fi" };
 export function relayProvider(url: string): FlightProvider {
   const call = async (q: Record<string, string>) => {
-    const r = await fetch(`${url}?${new URLSearchParams(q)}`, { signal: AbortSignal.timeout(12000) });
+    const r = await fetch(`${url}?${new URLSearchParams(q)}`, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`Relay answered ${r.status}`);
     const j = (await r.json()) as Feed, t = j.now ?? Date.now();
-    return { flights: (j.ac ?? []).map((x) => normalise(x, t, "adsb.lol")).filter((f): f is Flight => !!f), stale: !!j.stale };
+    return { flights: (j.ac ?? []).map((x) => normalise(x, t, j.source && NETWORK[j.source] ? j.source : "adsb.lol")).filter((f): f is Flight => !!f), stale: !!j.stale };
   };
   return {
     id: "adsb.lol", name: "adsb.lol", simulated: false, intervalMs: 10000,

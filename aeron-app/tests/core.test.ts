@@ -6,7 +6,7 @@ import { demoAll, demoById, normalise } from "@/lib/flights";
 import { looksLikeReg, score, search, toCallsign } from "@/lib/search";
 import { surface, toAirport, type Runway } from "@/lib/types";
 import { aircraft, airlineOfCallsign, airlines } from "@/lib/catalog";
-import { handle, upstreamPath } from "../supabase/functions/aeron-flights/index";
+import { handle, parse } from "../supabase/functions/aeron-flights/index";
 import airportsRaw from "../public/data/airports.json";
 import runways from "../public/data/runways.json";
 import routes from "../public/data/routes.json";
@@ -57,13 +57,23 @@ describe("data", () => {
   it("names surfaces", () => { expect(surface("ASPH-G")).toBe("Asphalt"); expect(surface("UNK")).toBeNull(); expect(surface("GRE")).toBe("Unpaved"); expect(surface("CONC")).toBe("Concrete"); });
 });
 describe("relay", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const get = (q: string) => handle(new Request(`https://x/f?${q}`));
-  it("only passes on the requests it knows", async () => { const p = (q: string) => upstreamPath(new URLSearchParams(q)); expect(p("lat=41.31&lon=2.08&dist=900")).toBe("/point/41.3/2.1/250"); expect(p("callsign=../x")).toBeNull(); expect(p("lat=91&lon=0")).toBeNull(); expect(p("")).toBeNull(); expect((await get("lat=a&lon=b")).status).toBe(400); });
-  it("shares one upstream call and marks old answers stale when the network fails", async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ ac: [], now: 1 }))); vi.stubGlobal("fetch", f); vi.useFakeTimers();
-    await Promise.all([get("callsign=AAA1"), get("callsign=AAA1")]); await get("callsign=AAA1"); expect(f).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(20000); f.mockRejectedValue(new Error("down"));
-    expect((await (await get("callsign=AAA1")).json()).stale).toBe(true); expect((await get("callsign=BBB2")).status).toBe(502); vi.useRealTimers();
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const get = (q: string) => handle(new Request(`https://x/f?${q}`)), p = (q: string) => parse(new URLSearchParams(q));
+  const full = { hex: "a", flight: "X", lat: 1, lon: 2, rssi: -3, messages: 9 };
+  it("only accepts the requests it knows", async () => { expect(p("lat=41.31&lon=2.08&dist=900")).toEqual({ kind: "point", lat: "41.3", lon: "2.1", dist: 250 }); expect(p("callsign=../x")).toBeNull(); expect(p("lat=91&lon=0")).toBeNull(); expect(p("")).toBeNull(); expect((await get("lat=a&lon=b")).status).toBe(400); });
+  it("shares one upstream call and drops unused fields", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ ac: [full], now: 1.7e12 }))); vi.stubGlobal("fetch", f);
+    const [a] = await Promise.all([get("callsign=AAA1"), get("callsign=AAA1")]); await get("callsign=AAA1"); expect(f).toHaveBeenCalledTimes(1);
+    expect(await a.json()).toEqual({ ac: [{ hex: "a", flight: "X", lat: 1, lon: 2 }], now: 1.7e12, source: "adsb.lol" });
+  });
+  it("retries, then uses the backup and names it", async () => {
+    vi.useFakeTimers(); const f = vi.fn(async (u: string) => (u.includes("adsb.fi") ? new Response(JSON.stringify({ aircraft: [full], now: 1.7e9 })) : new Response("", { status: 429 }))); vi.stubGlobal("fetch", f);
+    const r = get("lat=1&lon=1"); await vi.runAllTimersAsync(); expect(await (await r).json()).toMatchObject({ source: "adsb.fi", now: 1.7e12 }); expect(f).toHaveBeenCalledTimes(3);
+  });
+  it("marks an old answer stale when every network fails", async () => {
+    vi.useFakeTimers(); const f = vi.fn(async () => new Response(JSON.stringify({ ac: [], now: 1.7e12 }))); vi.stubGlobal("fetch", f);
+    await get("callsign=CCC1"); vi.advanceTimersByTime(20000); f.mockRejectedValue(new Error("down"));
+    const a = get("callsign=CCC1"); await vi.runAllTimersAsync(); expect((await (await a).json()).stale).toBe(true);
+    const b = get("callsign=BBB2"); await vi.runAllTimersAsync(); expect((await b).status).toBe(502);
   });
 });

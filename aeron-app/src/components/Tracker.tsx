@@ -7,7 +7,7 @@ import { Globe, Layers, List, Map as MapIcon, Maximize, Minus, Plus, RotateCcw, 
 import { aircraftByType, airlineOfCallsign, aircraft } from "@/lib/catalog";
 import { useAirports } from "@/lib/data";
 import { FRESHNESS } from "@/lib/freshness";
-import type { Flight } from "@/lib/flights";
+import { NETWORK, type Flight } from "@/lib/flights";
 import { arc } from "@/lib/geo";
 import { airportHref } from "@/lib/search";
 import { cx, fold, plural } from "@/lib/util";
@@ -21,6 +21,8 @@ const AREAS: Record<string, { box: [number, number, number, number]; lat: number
   World: { box: [-180, -90, 180, 90], lat: 30, lon: 10, zoom: 1.6 }, Europe: { box: [-25, 34, 45, 72], lat: 50, lon: 10, zoom: 3.6 }, "North America": { box: [-170, 14, -50, 75], lat: 42, lon: -97, zoom: 3 }, "South America": { box: [-85, -57, -33, 14], lat: -18, lon: -58, zoom: 2.9 },
   Africa: { box: [-20, -36, 53, 37], lat: 3, lon: 19, zoom: 2.8 }, "Middle East": { box: [33, 11, 63, 42], lat: 27, lon: 48, zoom: 4 }, Asia: { box: [60, -11, 150, 56], lat: 27, lon: 103, zoom: 2.8 }, Oceania: { box: [110, -50, 180, 0], lat: -26, lon: 142, zoom: 3.1 },
 };
+/** Live positions load around the centre of the map, so the live map opens close in, over busy airspace. */
+const LIVE_START = { lat: 48.5, lon: 3, zoom: 6 };
 const LEVELS: [string, string][] = [["all", "Any altitude"], ["ground", "On the ground"], ["low", "Below 10,000 ft"], ["mid", "10,000 to 30,000 ft"], ["high", "Above 30,000 ft"]];
 const CATS = [...new Set(aircraft.map((a) => a.category))];
 export function Tracker() {
@@ -32,7 +34,7 @@ export function Tracker() {
   const live = useFlights(want, view), { flights, provider, ok, checked } = live, simulated = provider.simulated;
   useEffect(() => { const f = () => setNow(Date.now()); f(); const i = setInterval(f, 1000); return () => clearInterval(i); }, []);
   useEffect(() => { const p = new URLSearchParams(location.search), la = p.get("lat"), lo = p.get("lon"); if (la && lo && Number.isFinite(+la) && Number.isFinite(+lo)) setFocus({ lat: +la, lon: +lo, zoom: 8, key: `at${la},${lo}` }); if (p.get("flight")) setSel(p.get("flight")); }, []);
-  useEffect(() => { setOp("all"); }, [simulated]);
+  useEffect(() => { setOp("all"); if (!simulated && !new URLSearchParams(location.search).get("lat")) setFocus({ ...LIVE_START, key: `live${Date.now()}` }); }, [simulated]);
   const ap = useAirports(dots), dotList = useMemo(() => (dots && ap.state === "ok" ? ap.data.filter((a) => a.size === 3).map((a) => ({ code: a.iata, lat: a.lat, lon: a.lon })) : []), [dots, ap]);
   const ops = useMemo(() => { const m = new Map<string, string>(); for (const f of flights) { const a = f.simulated ? undefined : airlineOfCallsign(f.callsign); if (a) m.set(a.icao, a.name); } return [...m].sort((a, b) => a[1].localeCompare(b[1])); }, [flights]);
   const shown = useMemo(() => {
@@ -75,11 +77,11 @@ export function Tracker() {
         <WorldMap className="h-full" label="Flight map" flights={shown} selected={sel} onSelect={pick} onView={setView} onAirport={(c) => router.push(airportHref(c))} lines={lines} airports={dotList} globe={globe} focus={focus} api={api} />
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3">
           <div className="panel pointer-events-auto max-w-[19rem] px-3.5 py-2.5">
-            {live.ready && <><Fresh state={state} /><p className="mt-1 text-sm text-mute">{simulated ? (want === "live" && !live.hasLive ? "These flights are simulated. Real positions are not connected yet." : "These flights are simulated between real airports.") : !ok ? "The position network is not answering. Showing the last positions received." : wide ? "Live positions load within 250 nautical miles of the centre. Zoom in to fill the view." : checked ? "Positions from adsb.lol, refreshed every 10 seconds." : "Connecting to adsb.lol."}</p>
+            {live.ready && <><Fresh state={state} /><p className="mt-1 text-sm text-mute">{simulated ? (want === "live" && !live.hasLive ? "These flights are simulated. Real positions are not connected yet." : "These flights are simulated between real airports.") : !ok ? "The position network is not answering. Showing the last positions received." : wide ? "Live positions load within 250 nautical miles of the centre. Zoom in to fill the view." : checked ? <>Positions from <a className="link" href={NETWORK[flights[0]?.source ?? "adsb.lol"]}>{flights[0]?.source ?? "adsb.lol"}</a>, refreshed every 10 seconds.</> : "Connecting to the position network."}</p>
             {live.hasLive ? <button className="link mt-1.5 text-sm" onClick={() => { setWant(simulated ? "live" : "demo"); setSel(null); }}>{simulated ? "Switch to live positions" : "Switch to demonstration"}</button> : <Link href="/methodology/" className="link mt-1.5 inline-block text-sm">How this works</Link>}</>}
           </div>
           <div className="panel pointer-events-auto flex flex-col" role="group" aria-label="Map controls">
-            {([[Plus, "Zoom in", () => api.current?.zoomIn()], [Minus, "Zoom out", () => api.current?.zoomOut()], [RotateCcw, "Reset map", () => { api.current?.reset(); setArea("World"); }], [Globe, globe ? "Show flat map" : "Show globe", () => setGlobe((g) => !g)], [Layers, "Layers and legend", () => setPanel((p) => (p === "layers" ? "none" : "layers"))], [Maximize, "Full screen", () => { if (document.fullscreenElement) document.exitFullscreen(); else root.current?.requestFullscreen?.().catch(() => {}); }]] as const).map(([I, t, f]) => <button key={t} className={cx("icon-btn", ((t === "Show flat map") || (t === "Layers and legend" && panel === "layers")) && "text-blue", t === "Full screen" && "hidden sm:grid")} aria-label={t} title={t} aria-expanded={t === "Layers and legend" ? panel === "layers" : undefined} onClick={f}><I size={19} /></button>)}
+            {([[Plus, "Zoom in", () => api.current?.zoomIn()], [Minus, "Zoom out", () => api.current?.zoomOut()], [RotateCcw, "Reset map", () => { setArea("World"); if (simulated) api.current?.reset(); else setFocus({ ...LIVE_START, key: `live${Date.now()}` }); }], [Globe, globe ? "Show flat map" : "Show globe", () => setGlobe((g) => !g)], [Layers, "Layers and legend", () => setPanel((p) => (p === "layers" ? "none" : "layers"))], [Maximize, "Full screen", () => { if (document.fullscreenElement) document.exitFullscreen(); else root.current?.requestFullscreen?.().catch(() => {}); }]] as const).map(([I, t, f]) => <button key={t} className={cx("icon-btn", ((t === "Show flat map") || (t === "Layers and legend" && panel === "layers")) && "text-blue", t === "Full screen" && "hidden sm:grid")} aria-label={t} title={t} aria-expanded={t === "Layers and legend" ? panel === "layers" : undefined} onClick={f}><I size={19} /></button>)}
           </div>
         </div>
         {panel === "layers" && <div className="panel absolute right-[4.4rem] top-3 z-20 w-64 p-4"><h2 className="text-base">Layers</h2>{([["Large airports", dots, setDots], ["Path of selected flight", path, setPath]] as const).map(([t, v, s]) => <label key={t} className="mt-2.5 flex items-center gap-2.5"><input type="checkbox" className="size-4 accent-blue" checked={v} onChange={(e) => s(e.target.checked)} />{t}</label>)}

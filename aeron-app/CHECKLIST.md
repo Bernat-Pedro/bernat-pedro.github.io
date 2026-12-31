@@ -6,8 +6,7 @@
 - [x] Phase 3: map, clustering, filters, layers, globe, full screen, list view, flight panel, flight pages, flight number and registration lookup, freshness labels, provider adapters
 - [x] Pulled forward: airport weather, privacy, terms, sources, methodology
 
-## Waiting for you
-- [ ] Deploy the relay to switch on real positions (README)
+- [x] Live positions through the relay in the Savour Supabase project
 
 ## Next
 - [ ] Phase 4: route explorer, intelligence and analytics, fuller weather

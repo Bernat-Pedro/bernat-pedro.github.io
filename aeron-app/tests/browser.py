@@ -24,6 +24,7 @@ async def main():
                 elif "open-meteo" in u: await r.fulfill(json={"current": {"time": "2026-12-30T17:45", "temperature_2m": 13.4, "wind_speed_10m": 8, "wind_direction_10m": 40, "wind_gusts_10m": 12, "cloud_cover": 20, "precipitation": 0, "pressure_msl": 1021, "visibility": 24000, "weather_code": 1}}, headers=cors)
                 else: await r.abort()
             await g.route(lambda u: not u.startswith(B), ext)
+            if not relay: await g.route("**/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.AERON_CONFIG={relayUrl:\"\"}"))
             if relay: await g.route("**/config.js", lambda r: r.fulfill(content_type="text/javascript", body='window.AERON_CONFIG={relayUrl:"https://relay.test/f"}'))
             return g, st
         g, _ = await page(); await g.goto(B + "/")

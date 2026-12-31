@@ -25,7 +25,9 @@ A web page cannot call the position networks directly: they block it or need a s
 
 `--no-verify-jwt` makes the relay public. It only answers three narrow, checked questions, but each call counts towards your Supabase quota.
 
-Positions come from adsb.lol volunteers. Live view covers up to 250 nautical miles around the centre of the map, not the whole world at once.
+The relay already runs in the Savour project (function `aeron-flights`). After changing its code, deploy it again.
+
+Positions come from adsb.lol volunteers, with adsb.fi as a backup. adsb.fi allows personal, non-commercial use only and must stay credited. Live view covers up to 250 nautical miles around the centre of the map, not the whole world at once.
 
 ## Swap the flight provider
 

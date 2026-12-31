@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { aircraftByType, airlineOfCallsign } from "@/lib/catalog";
 import { classify } from "@/lib/freshness";
-import { lookupRoute, type Flight, type Place, type RouteInfo } from "@/lib/flights";
+import { lookupRoute, NETWORK, type Flight, type Place, type RouteInfo } from "@/lib/flights";
 import { compass } from "@/lib/geo";
 import { airportHref } from "@/lib/search";
 import { ago } from "@/lib/units";
@@ -23,7 +23,7 @@ export function Facts({ f, ok, now }: { f: Flight; ok: boolean; now: number }) {
     ["Operator", al ? <Link key="o" className="link" href={`/airlines/${al.icao.toLowerCase()}/`}>{al.name}</Link> : <None key="o">{f.simulated ? "None (simulated)" : undefined}</None>],
     ["Position", <span key="p" className="num">{Math.abs(f.lat).toFixed(2)}° {f.lat >= 0 ? "N" : "S"}, {Math.abs(f.lon).toFixed(2)}° {f.lon >= 0 ? "E" : "W"}</span>],
     ["Position time", f.simulated ? "Computed now" : ago(now - f.posTime)],
-    ["Source", f.simulated ? "AERON simulation" : <a key="src" className="link" href="https://adsb.lol">{f.source}</a>],
+    ["Source", f.simulated ? "AERON simulation" : <a key="src" className="link" href={NETWORK[f.source]}>{f.source}</a>],
   ];
   return <dl className="grid grid-cols-2 gap-x-5">{rows.map(([k, v]) => <div key={k} className="row py-2.5"><dt className="text-sm text-mute">{k}</dt><dd className="mt-0.5 min-w-0 break-words">{v}</dd></div>)}</dl>;
 }
